@@ -1,0 +1,154 @@
+{
+  "version": "1.0",
+  "bodies": [
+    {
+      "id": "pal_03",
+      "name": "Pal Round Body",
+      "rig": "in-pals-rig-1",
+      "file": "bodies/pal_03.glb",
+      "license": "CC0-1.0",
+      "tiers": [
+        "hi",
+        "low"
+      ]
+    }
+  ],
+  "parts": [
+    {
+      "id": "head_pal_01",
+      "name": "Pal Head",
+      "rig": "in-pals-rig-1",
+      "slot": "head",
+      "file": "parts/head_pal_01.glb",
+      "license": "CC0-1.0",
+      "tiers": [
+        "hi",
+        "low"
+      ]
+    },
+    {
+      "id": "head_bear_01",
+      "name": "Bear Head",
+      "rig": "in-pals-rig-1",
+      "slot": "head",
+      "file": "parts/head_bear_01.glb",
+      "license": "CC0-1.0",
+      "tiers": [
+        "hi",
+        "low"
+      ]
+    },
+    {
+      "id": "head_cat_01",
+      "name": "Cat Head",
+      "rig": "in-pals-rig-1",
+      "slot": "head",
+      "file": "parts/head_cat_01.glb",
+      "license": "CC0-1.0",
+      "tiers": [
+        "hi",
+        "low"
+      ]
+    },
+    {
+      "id": "head_dog_01",
+      "name": "Puppy Head",
+      "rig": "in-pals-rig-1",
+      "slot": "head",
+      "file": "parts/head_dog_01.glb",
+      "license": "CC0-1.0",
+      "tiers": [
+        "hi",
+        "low"
+      ]
+    },
+    {
+      "id": "face_cute_01",
+      "name": "Cute Face",
+      "rig": "in-pals-rig-1",
+      "slot": "face",
+      "file": "parts/face_cute_01.glb",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "face_cool_01",
+      "name": "Cool Face",
+      "rig": "in-pals-rig-1",
+      "slot": "face",
+      "file": "parts/face_cool_01.glb",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "face_lazy_01",
+      "name": "Lazy Face",
+      "rig": "in-pals-rig-1",
+      "slot": "face",
+      "file": "parts/face_lazy_01.glb",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "face_jock_01",
+      "name": "Jock Face",
+      "rig": "in-pals-rig-1",
+      "slot": "face",
+      "file": "parts/face_jock_01.glb",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "face_mature_01",
+      "name": "Mature Face",
+      "rig": "in-pals-rig-1",
+      "slot": "face",
+      "file": "parts/face_mature_01.glb",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "face_decal_01",
+      "name": "Decal Face",
+      "rig": "in-pals-rig-1",
+      "slot": "face",
+      "file": "parts/face_decal_01.glb",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "bangs_01",
+      "name": "Bangs",
+      "rig": "in-pals-rig-1",
+      "slot": "head_top",
+      "file": "parts/bangs_01.glb",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "ribbon_01",
+      "name": "Side Hair Ribbon",
+      "rig": "in-pals-rig-1",
+      "slot": "head_top",
+      "file": "parts/ribbon_01.glb",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "beanie_01",
+      "name": "Beanie",
+      "rig": "in-pals-rig-1",
+      "slot": "head_top",
+      "file": "parts/beanie_01.glb",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "headphones_01",
+      "name": "Headphones",
+      "rig": "in-pals-rig-1",
+      "slot": "head_top",
+      "file": "parts/headphones_01.glb",
+      "license": "CC0-1.0"
+    },
+    {
+      "id": "glasses_01",
+      "name": "Round Glasses",
+      "rig": "in-pals-rig-1",
+      "slot": "face_eyes",
+      "file": "parts/glasses_01.glb",
+      "license": "CC0-1.0"
+    }
+  ]
+}
