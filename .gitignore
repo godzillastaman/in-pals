@@ -5,3 +5,4 @@ demo/public/ref/
 build/
 demo/public/drafts/
 legacy/
+__pycache__/

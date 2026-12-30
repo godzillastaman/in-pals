@@ -6,7 +6,8 @@ import { NodeIO, getBounds } from '@gltf-transform/core';
 import { ALL_EXTENSIONS } from '@gltf-transform/extensions';
 import { MeshoptDecoder } from 'meshoptimizer';
 import { readFileSync, statSync } from 'node:fs';
-import { BODY_SOCKETS, BONES, CLIPS, EXTRA_BONE, HEAD_LIMIT, HEAD_SOCKETS, MAX_PART_BYTES, RIG } from './rig.mjs';
+import { basename } from 'node:path';
+import { BODY_SOCKETS, BONES, CLIPS, EXTRA_BONE, HEAD_LIMIT, HEAD_LIMIT_CYBER, HEAD_SOCKETS, MAX_PART_BYTES, RIG } from './rig.mjs';
 
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.decoder': MeshoptDecoder });
@@ -86,8 +87,9 @@ async function check(file, kind) {
   if (kind === 'head') {
     const { min, max } = getBounds(root.listScenes()[0]);
     const [w, h, d] = max.map((v, i) => v - min[i]);
-    need(w <= HEAD_LIMIT.width && h <= HEAD_LIMIT.height && d <= HEAD_LIMIT.depth, `大きすぎる: 幅 ${w.toFixed(2)} 高さ ${h.toFixed(2)} 奥行 ${d.toFixed(2)}`);
-    need(min[1] >= -HEAD_LIMIT.below, `原点(首の付け根)より下にはみ出している: ${min[1].toFixed(2)}`);
+    const limit = basename(file).startsWith('head_cyber_') ? HEAD_LIMIT_CYBER : HEAD_LIMIT;
+    need(w <= limit.width && h <= limit.height && d <= limit.depth, `大きすぎる: 幅 ${w.toFixed(2)} 高さ ${h.toFixed(2)} 奥行 ${d.toFixed(2)}`);
+    need(min[1] >= -limit.below, `原点(首の付け根)より下にはみ出している: ${min[1].toFixed(2)}`);
   }
   console.log(errors.length ? `NG ${file}\n  ${errors.join('\n  ')}` : `OK ${file}`);
   return errors.length === 0;

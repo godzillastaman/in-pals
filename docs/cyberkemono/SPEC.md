@@ -13,7 +13,8 @@
   * 上下分割衣装 / アクセサリ (`torso_*`, `legs_*`, `acc_*.glb`): `1,000〜8,000 tris` (`<= 800 KB`)
 * **素体のファイル構成**:
   * **体 `body_*.glb`**: 18ボーン、`mesh_body`、モーション、`socket_head` / `socket_back` / `socket_tail` / `socket_hand_L` / `socket_hand_R` を持つ。原点は両足裏の接地中心。
-  * **頭 `head_*.glb`**: `mesh_head` と `socket_head_top` / `socket_face` / `socket_face_eyes` / `socket_face_mouth` を持つ。ボーンとウェイトは持たない。原点は首の付け根で、体の `socket_head` に付ける。大きさは幅 `0.95m`・高さ `0.85m`・奥行 `0.8m` まで、原点より下は `0.05m` まで。
+  * **頭 `head_*.glb`**: `mesh_head` と `socket_head_top` / `socket_face` / `socket_face_eyes` / `socket_face_mouth` を持つ。ボーンとウェイトは持たない。原点は首の付け根で、体の `socket_head` に付ける。大きさは幅 `1.10m`・高さ `1.12m`・奥行 `0.88m` まで、原点より下は `0.05m` まで（長い耳、垂れた耳、出た口元が入る大きさ。in-pals の既存の頭の上限 `0.95 × 0.85 × 0.8m` は変えない）。
+  * **体は全動物で共通**: 動物の違いは頭だけで作る。頭頂の高さ、頭の後ろの線、首の位置は、4 体で同じにする。装備は、この共通の頭の丸みに合わせて 1 つだけ作る。
   * 首の切り口は、体と頭の両方でふさぐ（体の `mat_skin` の面に穴を残さない）。
   * 本書のソケット座標は、頭を体に付けた状態の値。頭のファイルでは Y から `0.869` を引く。
 * **圧縮規格**: Geometry = `Meshopt` (または `Draco`), Texture = `WebP` (`<= 1024x1024`)
@@ -50,6 +51,9 @@
 * **サイバーバイザー装着時の遮蔽ルール (`occludesFaceDecal`)**:
   * 不透明LEDバイザー等は、GLB のノードの `extras` と `manifest.json` の両方に `"occludesFaceDecal": true` を指定する。ランタイム側は GLB の `extras` を見て、`socket_face` に付いた顔（板・立体とも）を非表示にし、バイザー側の `mat_emissive`（同じく4×4 UVグリッド準拠）で表情を描画する。
   * クリアサングラスやメガネ（`"occludesFaceDecal": false`）の場合は、顔を表示したまま重ねて描画する。
+* **ヘッドセットと耳の合わせ方**:
+  * 耳当てに当たる毛や耳を持つ頭は、変形（モーフ）`headset_fit` を持つ。ヘッドセットを付けている間だけ `1` にする。キツネは頬の毛を耳当ての下へ寄せ、イヌは耳を耳当ての外側へかぶせる。
+  * ヘッドセットの耳の箱は、節 `ear_unit` に分ける。箱が合わない頭は、`mesh_head` の `extras` に `"hidesEarUnit": true` を持ち、ランタイム側が `ear_unit` を隠す。
 
 ---
 

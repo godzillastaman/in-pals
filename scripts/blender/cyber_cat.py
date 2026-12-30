@@ -1,6 +1,6 @@
-"""Cyberkemono のネコ。頭、体と、ソケットごとの装備を別々の GLB に書き出す。
+"""Cyberkemono。ネコの頭、共通の体、ソケットごとの装備を別々の GLB に書き出す。動物の名前を付けると、その頭だけを書き出す。
 
-blender -b --python-exit-code 1 -P scripts/blender/cyber_cat.py -- <出力先> [render]
+blender -b --python-exit-code 1 -P scripts/blender/cyber_cat.py -- <出力先> [fox | dog | rabbit]
 Blender の Z が上、-Y が正面、+X がキャラの左。寸法は三面図(1 m = 467 px、足裏 y=972)から取った。
 """
 import json
@@ -332,6 +332,33 @@ EAR_OUT = [(172, 200), (194, 220), (202, 262), (202, 305), (196, 345), (178, 380
 EAR_IN = [(176, 219), (185, 236), (188, 268), (187, 305), (182, 334), (170, 352), (146, 332), (120, 300), (102, 280), (116, 258), (142, 234), (162, 219)]
 EAR_N = V((.52, -.854, .02)).normalized()  # 開口の向き
 EAR_Y = -.069  # 開口の面の前後の位置
+EAR_BACK, EAR_DEEP, EAR_SINK = (.245, .115, 1.3), (.125, .030), .010  # 外側と内側の膨らみ(後ろ、下、反り)、内側の端を頭へ沈める量
+TUFTS, FLAP, FACE_Y, EAR_UNIT = [], [], 0, True
+KIND = ARGS[1] if len(ARGS) > 1 else "cat"
+if KIND != "cat":  # 三面図の px は、足裏の高さが 25 px 違う
+    sys.path.insert(0, HERE)
+    from cyber_animals import ANIMALS
+    shape = ANIMALS[KIND]
+    for name in ("SKULL", "FRONT", "FLAP"):
+        shape[name] = [(r[0] + 25, *r[1:]) for r in shape.get(name, [])]
+    for name in ("EAR_OUT", "EAR_IN"):
+        shape[name] = [(x, y + 25) for x, y in shape.get(name, [])]
+    globals().update(shape)
+    SKULL_T, FRONT_T = table(SKULL), table(FRONT)
+    EAR_N = V(EAR_N).normalized()
+
+    def relief(x, z, flat=0):
+        """ネコ以外の顔の起伏。横顔の線から頭の丸みを引いた分を、口元の出にする。"""
+        ax, y = abs(x), 997 - z / PX
+        base = -look(SKULL_T, y)[1]
+        far = look(FRONT_T, y)[0] if FRONT[0][0] < y < FRONT[-1][0] else base
+        d = max(0, far - base) * PX * math.exp(-(ax / MUZZLE_W[0]) ** MUZZLE_W[1])
+        d -= .021 * math.exp(-((ax - .172) / .078) ** 2 - ((z - 1.190 - FACE_Y) / .072) ** 2)
+        h, sx, sy, out = NOSE
+        c, p = V((0, 0)), V((ax / sx, (z - (972 - h) * PX) / sy))
+        q = [(p - c).dot(V(n)) - r for n, r in (((0, 1), .0215), ((.60, -.80), .0195), ((.985, .17), .0400))]
+        e = math.log(sum(math.exp(v / .010) for v in q)) * .010  # 角を丸める
+        return d + out * (1 - step(-.012, .010, e))
 
 
 def ear(bm, s):
@@ -341,7 +368,7 @@ def ear(bm, s):
         for x, y in pts:
             x, z = x * PX, high(y)
             y = EAR_Y + (EAR_N.x * (x - .225) + EAR_N.z * (z - 1.53)) / -EAR_N.y
-            y += .010 * (1 - step(.17, .27, x))  # 内側の端は、頭へ沈めてつなぐ
+            y += EAR_SINK * (1 - step(.17, .27, x))  # 内側の端は、頭へ沈めてつなぐ
             out.append(V((x, y, z)) + EAR_N * lift)
         return curve(out, 5, True)
 
@@ -354,7 +381,7 @@ def ear(bm, s):
 
     outer, inner = rim(EAR_OUT), rim(EAR_IN)
     mid = [(a + b) / 2 + EAR_N * .003 for a, b in zip(outer, inner)]
-    rows = list(bowl(outer, .245, .115, 9, 1.3))[::-1] + [outer, mid, inner] + list(bowl(inner, .125, .030, 9))
+    rows = list(bowl(outer, EAR_BACK[0], EAR_BACK[1], 9, EAR_BACK[2]))[::-1] + [outer, mid, inner] + list(bowl(inner, *EAR_DEEP, 9))
     made = [[bm.verts.new((p.x * s, p.y, p.z)) for p in r] for r in rows]
     n = len(outer)
     for a, b in zip(made, made[1:]):
@@ -362,6 +389,47 @@ def ear(bm, s):
             j = (i + 1) % n
             f = [a[0], b[j], b[i]] if len(a) == 1 else [a[i], a[j], b[0]] if len(b) == 1 else [a[i], a[j], b[j], b[i]]
             bm.faces.new(f if s > 0 else f[::-1])
+
+
+def flap(bm, s):
+    """垂れた耳。前後に長い楕円の輪を、上から下へ積む。後ろの縁ほど外へ開く。"""
+    rows = []
+    for y, a, b, x, t in table(FLAP, 3):
+        ring = []
+        for i in range(28):
+            u = 2 * math.pi * i / 28
+            k = (a + b) / 2 + (b - a) / 2 * math.cos(u)
+            ring.append(bm.verts.new((s * (x + FLAP_TURN * (k - 25) + t * math.sin(u)) * PX, k * PX, high(y))))
+        rows.append(ring)
+    for a, b in zip(rows, rows[1:]):
+        for i in range(28):
+            bm.faces.new((a[i], b[i], b[(i + 1) % 28], a[(i + 1) % 28]))
+    bm.faces.new(rows[0])
+    bm.faces.new(rows[-1])
+
+
+def headset_fit(o):
+    """ヘッドセットを付けたときの変形。頬の毛は耳当ての下へ寄せ、垂れた耳は耳当ての外側へかぶせる。"""
+    o.shape_key_add(name="Basis")
+    key = o.shape_key_add(name="headset_fit")
+    rows = table(FLAP, 3) if FLAP else None
+    for v, k in zip(o.data.vertices, key.data):
+        x, y, z = v.co
+        out = step(1.01, 1.05, skull_in(v.co))
+        row = 997 - z / PX
+        if out <= 0 or abs(x) < .28:
+            continue
+        side = math.copysign(1, x)
+        if rows:
+            _, _, at, thick = look(rows, row)
+            gap = 233 + thick - (at + FLAP_TURN * (y / PX - 25))  # 耳当ての外の面は 227 px
+            k.co.x += side * max(0, gap) * PX * step(285, 380, row) * out
+        elif z < 1.24:
+            z -= 15 * PX * out * step(455, 485, row) * (1 - step(505, 540, row))
+            near = 1 - step(.143, .162, math.hypot(y - .048, z - 1.193))  # 耳当ての半径は 0.1285 m
+            w, f, b = (abs(q) * PX for q in look(SKULL_T, 997 - z / PX))
+            wall = w * max(0, 1 - (abs(y - (b - f) / 2) / ((b + f) / 2)) ** ROUND) ** (1 / ROUND)
+            k.co = V((side * mix(abs(x), min(abs(x), wall), near), y, z))
 
 
 def ear_inner(o):
@@ -419,14 +487,16 @@ def head():
         bm.faces.new(rows[0])
         bm.faces.new(rows[-1][::-1])
         for s in (-1, 1):
-            ear(bm, s)
+            (flap if FLAP else ear)(bm, s)
+            for (tx, ts, ty), (x, k, y), wide, tall in TUFTS:  # 頬の毛。付け根の楕円から、先端の小さな玉まで
+                hull(bm, [((s * x * PX, k * PX, high(y + 25)), (24 * PX, wide * PX, tall * PX)), ((s * tx * PX, ts * PX, high(ty + 25)), (4 * PX,) * 3)])
 
     def face(co):
         if co.y < -.05:
             co.y -= relief(co.x, co.z) * step(-.05, -.22, co.y)
 
     def seam(co):  # 耳の付け根
-        if abs(co.x) < .08 or co.z < 1.32 or co.y > .27:
+        if abs(co.x) < .08 or co.z < (1.44 if FLAP else 1.32) or co.y > .27:
             return 0
         return 1 - step(1.02, 1.17, skull_in(co))
 
@@ -745,6 +815,8 @@ def headset():
     half += [sweep("cable", curve(tube, 4), circle(.0082, 7), "tube", [X] * 17),
              lathe("cable_cap", [(.012, -.008), (.013, .010), (.010, .014)], "steel", tube[0], V(tube[1]) - V(tube[0]), 10),
              lathe("cable_cap", [(.012, -.010), (.013, .010), (.010, .014)], "steel", tube[-1], V(tube[-2]) - V(tube[-1]), 10)]
+    # ここから下は耳の箱。耳の形が違う頭では隠せるように、別の節(ear_unit)にする
+    cup, half = half, []
     # 頭の帯。留め具から耳の前の台まで
     line = [on_skull(y, z, .001) for y, z in (S(645, 560), S(634, 520), S(626, 480), S(616, 440))]
     half.append(sweep("strap", [p for p, _ in line], band(.030, .014), "ash", [n for _, n in line]))
@@ -772,7 +844,7 @@ def headset():
     for k in range(3):
         x, y = 944 - k * 12, 236 + k * 16
         half.append(hooded("hood_led", [(x - 4, y - 3), (x, y - 7), (x + 48 - k * 6, y + 33 - k * 2), (x + 44 - k * 6, y + 38 - k * 2)], .002, "glow", .0020, bevel=0))
-    made = half + mirror(half)
+    unit, made = half + mirror(half), cup + mirror(cup)
     # 頭頂の帯。耳の間だけに出す
     top = []
     for i in range(10):
@@ -788,7 +860,7 @@ def headset():
              sweep("mic_arm", curve(arm, 4), circle(.0105, 6), "dark"),
              lathe("mic", [(.012, 0), (.0195, .005), (.0205, .010), (.0205, .058), (.015, .066)], "slate", a, d, 14),
              lathe("mic_led", [(.0208, .015), (.0215, .016), (.0215, .0185), (.0208, .0195)], "amber", a, d, 14)]
-    return made
+    return made, unit
 
 
 # ---------- バックパック ----------
@@ -1109,7 +1181,19 @@ def shift(o, by):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 os.makedirs(OUT, exist_ok=True)
 skull = head()
-ear_inner(skull)
+if not FLAP:
+    ear_inner(skull)
+if KIND != "cat":
+    if FLAP or TUFTS:
+        headset_fit(skull)
+    if not EAR_UNIT:
+        skull["hidesEarUnit"] = True
+    shade(skull)
+    shift(skull, NECK)
+    export(f"head_cyber_{KIND}_01", [skull] + [socket(n, None, SOCKET[n] - NECK) for n in RIG["modularSlots"]["head"]["sockets"]])
+    print("EXPORTED")
+    sys.stdout.flush()
+    os._exit(0)
 # 口の段差を平らにする変形。プリントの口が「ω」でない表情で使う
 skull.shape_key_add(name="Basis")
 flat = skull.shape_key_add(name="mouth_flat")
@@ -1142,11 +1226,18 @@ for o in (trunk, belly):
 marks = [socket(n, arm) for n in RIG["modularSlots"]["body"]["sockets"]]
 export("body_cyber_cat_01", [arm, trunk, belly] + marks)
 for name, (parts, at) in gear.items():
+    unit = None
+    if isinstance(parts, tuple):
+        parts, unit = parts
+        unit = join(unit, "ear_unit")
+        shift(unit, SOCKET[at])
     o = join(parts, name)
     shift(o, SOCKET[at])
+    if unit:
+        unit.parent = o
     if name.startswith("visor"):
         o["occludesFaceDecal"] = True
-    export(name, [o])
+    export(name, [o] + ([unit] if unit else []))
 # 尻尾は、関節を原点にした節を親子でつなぐ
 chain, base = [], SOCKET["socket_tail"]
 for i, g in enumerate(links):
