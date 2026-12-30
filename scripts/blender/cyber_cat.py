@@ -391,15 +391,33 @@ def ear(bm, s):
             bm.faces.new(f if s > 0 else f[::-1])
 
 
+FLAP_ROUND = 2.8  # 垂れた耳の断面の丸み。2 で楕円、大きいほど縁が太い
+
+
+def flap_turn(a, b, x0, x1, t):
+    """正面から見た幅が x0 から x1 になる、耳の開き。後ろへ 1 進むと外へ出る量。"""
+    n = FLAP_ROUND / (FLAP_ROUND - 1)
+    return max(0, ((x1 - x0) / 2) ** n - t ** n) ** (1 / n) / ((b - a) / 2)
+
+
+def skull_wall(k, y):
+    """高さ y、前後 k の所の、頭の面の x(px)。"""
+    w, f, b = (abs(q) for q in look(SKULL_T, y))
+    return w * max(0, 1 - (abs(k - (b - f) / 2) / ((b + f) / 2)) ** ROUND) ** (1 / ROUND)
+
+
 def flap(bm, s):
-    """垂れた耳。前後に長い楕円の輪を、上から下へ積む。後ろの縁ほど外へ開く。"""
+    """垂れた耳。前後に長い楕円の輪を、上から下へ積む。後ろの縁ほど外へ開く。
+    付け根より下は、頭の面から 6 px 離す。つながると、ヘッドセットを付けたときに膜のように伸びる。"""
+    blunt = lambda v: math.copysign(abs(v) ** (2 / FLAP_ROUND), v)
     rows = []
-    for y, a, b, x, t in table(FLAP, 3):
-        ring = []
+    for y, a, b, x0, x1, t in table(FLAP, 3):
+        ring, turn = [], flap_turn(a, b, x0, x1, t)
         for i in range(28):
             u = 2 * math.pi * i / 28
-            k = (a + b) / 2 + (b - a) / 2 * math.cos(u)
-            ring.append(bm.verts.new((s * (x + FLAP_TURN * (k - 25) + t * math.sin(u)) * PX, k * PX, high(y))))
+            k = (b - a) / 2 * blunt(math.cos(u))
+            x = max((x0 + x1) / 2 + turn * k + t * blunt(math.sin(u)), skull_wall((a + b) / 2 + k, y) + mix(-40, 6, step(328, 352, y)))
+            ring.append(bm.verts.new((s * x * PX, ((a + b) / 2 + k) * PX, high(y))))
         rows.append(ring)
     for a, b in zip(rows, rows[1:]):
         for i in range(28):
@@ -421,14 +439,13 @@ def headset_fit(o):
             continue
         side = math.copysign(1, x)
         if rows:
-            _, _, at, thick = look(rows, row)
-            gap = 233 + thick - (at + FLAP_TURN * (y / PX - 25))  # 耳当ての外の面は 227 px
-            k.co.x += side * max(0, gap) * PX * step(285, 380, row) * out
+            a, b, x0, x1, thick = look(rows, row)
+            gap = 233 + thick - ((x0 + x1) / 2 + flap_turn(a, b, x0, x1, thick) * (y / PX - (a + b) / 2))  # 耳当ての外の面は 227 px
+            k.co.x += side * max(0, gap) * PX * step(328, 392, row) * out
         elif z < 1.24:
             z -= 15 * PX * out * step(455, 485, row) * (1 - step(505, 540, row))
             near = 1 - step(.143, .162, math.hypot(y - .048, z - 1.193))  # 耳当ての半径は 0.1285 m
-            w, f, b = (abs(q) * PX for q in look(SKULL_T, 997 - z / PX))
-            wall = w * max(0, 1 - (abs(y - (b - f) / 2) / ((b + f) / 2)) ** ROUND) ** (1 / ROUND)
+            wall = skull_wall(y / PX, 997 - z / PX) * PX
             k.co = V((side * mix(abs(x), min(abs(x), wall), near), y, z))
 
 
