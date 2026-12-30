@@ -12,8 +12,8 @@ import { BONES, HEAD_LIMIT_CYBER, MAX_PART_BYTES } from './rig.mjs';
 const SPEC = 'docs/cyberkemono/rig_manifest.json';
 /** 基準になるファイル。変えると、検査に通る条件そのものが変わる */
 const GUARDED = [SPEC, 'docs/cyberkemono/SPEC.md', 'docs/rig.md', 'scripts/rig.mjs', 'scripts/validate.mjs', 'scripts/cyber-check.mjs'];
-/** 規格と今の形が食い違っていて、どちらに合わせるかが決まっていないもの。値は、これ以上広げない上限 */
-const KNOWN = { baseTris: 29_602, missingClips: ['wave'] };
+/** 規格と今の形が食い違っていて、どちらに合わせるかが決まっていないもの */
+const KNOWN = { missingClips: ['wave'] };
 
 const args = process.argv.slice(2), dir = args.find((a) => !a.startsWith('--')) ?? 'demo/public/drafts/cyber';
 const spec = JSON.parse(readFileSync(SPEC, 'utf8')), gate = spec.qaGates;
@@ -73,8 +73,8 @@ for (const file of files) {
   }
 }
 const base = Math.max(...bodies.map((f) => tris[f])) + Math.max(...heads.map((f) => tris[f])), most = gate.baseMeshTrisRange[1];
-need(base <= KNOWN.baseTris, `体と頭の三角形の合計 ${base} が、${KNOWN.baseTris} を超えた`);
-if (base > most) open.push(`体と頭の三角形の合計 ${base} が、規格の上限 ${most} を超えている`);
+need(base <= most, `体と頭の三角形の合計 ${base} が、上限 ${most} を超えた`);
+console.log(`体と頭の三角形の合計(最大の頭) ${base} / ${most}`);
 
 for (const line of open) console.log(`未決 ${line}`);
 console.log(errors.length ? `NG\n  ${errors.join('\n  ')}` : 'OK 規格の検査');

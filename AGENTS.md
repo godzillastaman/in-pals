@@ -70,7 +70,7 @@ in-pals で作業する AI エージェントは、この決まりに従いま�
 
 部品の中の試行錯誤、コミット、PR の作成は、承認を待たずに進めます。PR の本文が、マージの承認の依頼になります。ほかの承認も、[PR のひな形](.github/pull_request_template.md)と同じ 5 項目で求めます。
 
-承認を得て規格を変えたときは、`npm run cyber:check -- --spec-approved` を使い、承認の場所を PR に書きます。承認の前に、このオプションを使いません。
+承認を得て規格を変えたときは、`npm run cyber` と `npm run cyber:check` に `-- --spec-approved` を付け、承認の場所を PR に書きます。承認の前に、このオプションを使いません。
 
 ## 外部への操作
 

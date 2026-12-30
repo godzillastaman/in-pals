@@ -13,8 +13,8 @@ const BLENDER = process.env.BLENDER ?? 'C:/Program Files/Blender Foundation/Blen
 const BROWSER = process.env.BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const ALL = ['cat', 'fox', 'dog', 'rabbit'];
 const GLB = 'build/cyber/glb', OUT = 'demo/public/drafts/cyber', REPORT = 'build/cyber/report';
-const args = process.argv.slice(2), look = args.includes('--look');
-const given = args.filter((a) => a !== '--look');
+const args = process.argv.slice(2), look = args.includes('--look'), approved = args.filter((a) => a === '--spec-approved');
+const given = args.filter((a) => a !== '--look' && a !== '--spec-approved');
 const wrong = given.filter((a) => !ALL.includes(a));
 if (wrong.length) throw new Error(`知らない名前: ${wrong.join()}。使えるのは ${ALL.join('、')}`);
 const kinds = given.length ? given : ALL;
@@ -54,9 +54,9 @@ if (!look) {
 
 // ---------- 検査 ----------
 
-const checked = await run('node', ['scripts/cyber-check.mjs'], { must: false });
+const checked = await run('node', ['scripts/cyber-check.mjs', ...approved], { must: false });
 say(checked.text.trim());
-say(`node scripts/cyber-check.mjs の終了コード: ${checked.code}`);
+say(`node ${['scripts/cyber-check.mjs', ...approved].join(' ')} の終了コード: ${checked.code}`);
 
 // ---------- 撮影 ----------
 

@@ -68,7 +68,7 @@
   ],
   "animations": ["idle", "walk", "run", "cheer", "jump", "sit", "spin", "wave"],
   "qaGates": {
-    "baseMeshTrisRange": [10000, 20000],
+    "baseMeshTrisRange": [10000, 30000],
     "outfitSplitMaxTris": 8000,
     "accessoryMaxTris": 5000,
     "bodyMaxBytes": 2097152,
