@@ -47,12 +47,12 @@ export class PrintFace {
   setMood(name) {
     if (name === this.mood) return;
     this.mood = name;
-    this.blink(0.07);
+    this.blink(0.1);
   }
 
   update(dt, time) {
     const goal = this.on && !OMEGA.includes(this.shown) ? 1 : 0;
-    this.flat += (goal - this.flat) * Math.min(1, dt * 30);
+    this.flat += (goal - this.flat) * Math.min(1, dt * 18);
     for (const [o, i] of this.molds) o.morphTargetInfluences[i] = this.flat;
     if (this.hold > 0) {
       if ((this.hold -= dt) <= 0) this.show(this.mood);
@@ -64,7 +64,7 @@ export class PrintFace {
     }
     if (['idle', 'surprised', 'sad', 'angry'].includes(this.mood) && (this.next -= dt) < 0) {
       this.next = 1.8 + Math.random() * 3.4;
-      this.blink(0.09);
+      this.blink(0.1);
     }
   }
 }

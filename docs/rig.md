@@ -45,6 +45,7 @@ hips
 - 原点は首の付け根。ひな形 [head-template.glb](../registry/templates/head-template.glb) の原点に合わせて作る
 - 大きさは幅 0.95m、高さ 0.85m、奥行 0.8m まで。原点より下は 0.05m まで
 - 骨の重みは付けない
+- 頭の色を変える材質は `mat_skin`。口まわりと耳の内側を別の色にするときは `mat_primary`
 - `socket_head_top`、`socket_face_eyes`、`socket_face_mouth` を 1 つずつ置く
 - `socket_head_top` の拡大率は、かぶる物をその頭に合わせる倍率。かぶる物は幅 0.76m の頭を基準に作る
 - ファイルは 150KB まで
