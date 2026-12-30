@@ -1,6 +1,7 @@
 // Blender が書き出した Cyberkemono の試作を圧縮し、体に既存の素体の動きを移す
-//   node scripts/cyber-pack.mjs <GLB のフォルダー> <出力先> [顔のプリント.glb]
-// 出力先には、試作の画面が読む models.json(全部品を文字にしたもの)も置く
+//   node scripts/cyber-pack.mjs <GLB のフォルダー> <出力先>
+// 出力先には、試作の画面が読む models.json(ネコと全部品を文字にしたもの)と heads.json(ほかの動物の頭)も置く。
+// 顔のプリント face_print_*_01.glb は、先に出力先へ作っておく
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { meshopt, prune, weld } from '@gltf-transform/functions';
@@ -9,7 +10,7 @@ import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'n
 import sharp from 'sharp';
 import { DOTS } from '../demo/cyber/visor-faces.js';
 
-const [from, to, face] = process.argv.slice(2);
+const [from, to] = process.argv.slice(2);
 await MeshoptEncoder.ready;
 await MeshoptDecoder.ready;
 const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
@@ -21,7 +22,7 @@ DOTS.happy.forEach((pair, j) => pair.forEach((row, side) => [...row].forEach((c,
   if (c === '#') dots.push(`<circle cx="${(x + 0.46) * 1200}" cy="${(0.35 - (y + 1.207 - 1.0325)) * 1200}" r="7.4"/>`);
 })));
 const eyes = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1104" height="420"><rect width="1104" height="420"/><g fill="#38c6d8">${dots.join('')}</g></svg>`)).webp({ quality: 88 }).toBuffer();
-const models = {};
+const models = {}, heads = {};
 const motion = (await io.read('registry/bodies/pal_03.glb')).getRoot();
 
 for (const file of readdirSync(from).filter((f) => f.endsWith('.glb'))) {
@@ -48,10 +49,19 @@ for (const file of readdirSync(from).filter((f) => f.endsWith('.glb'))) {
   }
   await doc.transform(weld(), prune({ keepLeaves: true, keepExtras: true }), meshopt({ encoder: MeshoptEncoder }));
   await io.write(`${to}/${file}`, doc);
-  models[file.slice(0, -4)] = readFileSync(`${to}/${file}`).toString('base64');
+  (/^head_cyber_(?!cat)/.test(file) ? heads : models)[file.slice(0, -4)] = readFileSync(`${to}/${file}`).toString('base64');
   const prims = root.listMeshes().flatMap((m) => m.listPrimitives());
   const tris = prims.reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
   console.log(file.padEnd(28), String(tris).padStart(6), '三角形', String(Math.round(statSync(`${to}/${file}`).size / 1024)).padStart(4), 'KB', prims.length, '材質');
 }
-if (face) models.face_print_cat_01 = readFileSync(face).toString('base64');
+for (const file of readdirSync(to).filter((f) => /^face_print_.*\.glb$/.test(f))) {
+  if (file.includes('_cat_')) models[file.slice(0, -4)] = readFileSync(`${to}/${file}`).toString('base64');
+  else { // 絵はネコと同じなので、画面へ送る分からは外す
+    const doc = await io.read(`${to}/${file}`);
+    doc.getRoot().listTextures().forEach((t) => t.dispose());
+    await doc.transform(prune({ keepAttributes: true, keepExtras: true }));
+    heads[file.slice(0, -4)] = Buffer.from(await io.writeBinary(doc)).toString('base64');
+  }
+}
+writeFileSync(`${to}/heads.json`, JSON.stringify(heads, null, 1));
 writeFileSync(`${to}/models.json`, JSON.stringify(models, null, 1));

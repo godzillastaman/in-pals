@@ -15,6 +15,7 @@ export const GEAR = [
   ['visor_cyber_01', 'socket_face_eyes', 'バイザー'], ['headset_cyber_01', 'socket_head_top', 'ヘッドセット'], ['backpack_jet_01', 'socket_back', 'バックパック'],
   ['tail_mech_01', 'socket_tail', '尻尾'], ['wrist_holo_01', 'socket_hand_L', 'ホログラム'], ['wrist_blade_01', 'socket_hand_R', 'ブレード'],
 ];
+export const ANIMALS = [['cat', 'ネコ'], ['fox', 'キツネ'], ['dog', 'イヌ'], ['rabbit', 'ウサギ']];
 /** 動き、表示名、目の表情、尻尾の気分 */
 export const MOTIONS = [
   ['idle', '待機', 'idle', 'calm'], ['walk', '歩く', 'idle', 'calm'], ['run', '走る', 'angry', 'alert'], ['cheer', '喜ぶ', 'happy', 'happy'],
@@ -73,8 +74,25 @@ export async function createViewer(box, modelsUrl) {
 
   const mixer = new THREE.AnimationMixer(pal);
   const eyes = new VisorEyes(gear[0].scene);
-  const face = new PrintFace(print.scene, head.scene);
+  // 頭とプリントは、動物ごとに 1 組。ネコ以外は、選んだときに読む
+  const heads = { cat: { head: head.scene, print: print.scene, face: new PrintFace(print.scene, head.scene) } };
+  /** 頭の形をヘッドセットに合わせ、合わない耳の箱を隠す */
+  const fitHeadset = () => heads[kind].head.traverse((o) => {
+    if (!o.isMesh) return;
+    const i = o.morphTargetDictionary?.headset_fit;
+    if (i !== undefined) o.morphTargetInfluences[i] = gear[1].scene.visible ? 1 : 0;
+  });
+  let kind = 'cat', others;
   print.scene.visible = false; // バイザーを付けている間は、プリントを隠す
+  async function headOf(id) {
+    if (heads[id]) return heads[id];
+    others ??= fetch(modelsUrl.replace('models.json', 'heads.json')).then((r) => r.json());
+    const more = await others, open = async (name) => (await loader.parseAsync(Uint8Array.from(atob(more[name]), (c) => c.charCodeAt(0)).buffer, '')).scene;
+    const [h, p] = await Promise.all([open(`head_cyber_${id}_01`), open(`face_print_${id}_01`)]);
+    p.traverse((o) => { if (o.isMesh) o.material = heads.cat.face.mesh.material.clone(); }); // 絵は 4 体で同じ 1 枚を使う
+    for (const x of [h, p]) x.traverse((o) => { o.frustumCulled = false; });
+    return (heads[id] ??= { head: h, print: p, face: new PrintFace(p, h) });
+  }
   const tail = new TailMotion(gear[3].scene);
   // 分解、面の線、骨
   const homes = [head.scene, ...gear.map((g) => g.scene)];
@@ -86,7 +104,7 @@ export async function createViewer(box, modelsUrl) {
   const lines = [], ink = new THREE.MeshBasicMaterial({ name: 'ink', color: '#2b4a63', wireframe: true, transparent: true, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
   let apart = 0, action, idle = 0, now = '';
   const viewer = {
-    renderer, scene, camera, controls, pal, eyes, face, tail, gear, mixer, paused: false,
+    renderer, scene, camera, controls, pal, eyes, face: heads.cat.face, tail, gear, mixer, paused: false,
     play(id) {
       now = id;
       const [, , mood, sway] = MOTIONS.find((m) => m[0] === id);
@@ -102,19 +120,51 @@ export async function createViewer(box, modelsUrl) {
       }
       action = next;
     },
+    get animal() { return kind; },
+    /** 頭を、別の動物に替える */
+    async setAnimal(id) {
+      viewer.want = id;
+      const next = await headOf(id), last = heads[kind];
+      if (viewer.want !== id || id === kind) return;
+      const wired = viewer.wired, boned = bones.visible;
+      viewer.wire(false);
+      viewer.bones(false);
+      lines.length = 0;
+      last.head.removeFromParent();
+      last.print.removeFromParent();
+      next.head.position.copy(last.head.position);
+      pal.getObjectByName('socket_head').add(next.head);
+      pal.getObjectByName('socket_face').add(next.print);
+      GEAR.forEach(([, at], i) => next.head.getObjectByName(at)?.add(gear[i].scene)); // バイザーとヘッドセットは、頭のソケットに付く
+      next.print.visible = next.face.on = last.face.on;
+      next.face.mood = last.face.mood;
+      next.face.show(last.face.mood);
+      homes[0] = next.head;
+      viewer.face = next.face;
+      kind = id;
+      let hide = false;
+      next.head.traverse((o) => { hide ||= !!o.userData.hidesEarUnit; });
+      const unit = gear[1].scene.getObjectByName('ear_unit'); // まとめた面では、節を骨として使っている。もとの縮尺は、圧縮で 1 ではない
+      if (unit) unit.scale.copy(unit.userData.size ??= unit.scale.clone()).multiplyScalar(hide ? 0 : 1);
+      fitHeadset();
+      if (wired) viewer.wire(true);
+      if (boned) viewer.bones(true);
+    },
     /** 表情を選ぶ。keep なら、動きを替えてもそのままにする */
     express(name, keep = true) {
       viewer.fixed = keep;
       eyes.setMood(name);
-      face.setMood(name);
+      viewer.face.setMood(name);
       viewer.onface?.(name);
     },
     show(i, on) {
       gear[i].scene.visible = on;
-      if (i === 0) print.scene.visible = face.on = !on;
+      if (i === 0) heads[kind].print.visible = viewer.face.on = !on;
+      if (i === 1) fitHeadset();
     },
     apart: false,
     wire(on) {
+      viewer.wired = on;
       if (!lines.length) pal.traverse((o) => { if (o.isMesh && o.material.name !== 'mat_face_decal') lines.push([o, o.clone(false)]); });
       for (const [o, line] of lines) { // 同じ形をもう 1 つ重ね、暗い線だけを描く
         line.material = ink;
@@ -145,7 +195,7 @@ export async function createViewer(box, modelsUrl) {
       mixer.update(dt);
       tail.update(dt);
       eyes.update(dt, viewer.time);
-      face.update(dt, viewer.time);
+      viewer.face.update(dt, viewer.time);
       const hips = pal.getObjectByName('hips');
       if (hips) shadow.position.set(hips.position.x, 0.001, hips.position.z);
     },

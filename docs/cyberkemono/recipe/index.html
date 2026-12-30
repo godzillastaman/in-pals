@@ -2,8 +2,8 @@
 <html lang="ja">
 <head>
 <meta charset="utf-8">
-<title>サイバーネコの作り方</title>
-<meta name="claude:search" content="白いネコのロボット風3Dキャラクターの制作レシピ。回して見られる3Dモデルと15秒の動画に、動画とレシピの md のダウンロード、分解、面の線、骨、動き、表情の切り替えが付く。寸法、耳の断面、材質、骨、素体とバイザーの表情 16 種ずつ、尻尾の式、検査の条件、弱点を順に載せる。薄い灰色の地に水色と橙色。3DCG、Blender、glTF、キャラクターモデリングの技術資料。">
+<title>Cyberkemono 4 体の作り方</title>
+<meta name="claude:search" content="白いネコ、キツネ、イヌ、ウサギのロボット風3Dキャラクターの制作レシピ。4体の切り替えと、同じ装備の付け替えができる。回して見られる3Dモデルと15秒の動画に、動画とレシピの md のダウンロード、分解、面の線、骨、動き、表情の切り替えが付く。寸法、耳の断面、材質、骨、素体とバイザーの表情 16 種ずつ、尻尾の式、検査の条件、弱点を順に載せる。薄い灰色の地に水色と橙色。3DCG、Blender、glTF、キャラクターモデリングの技術資料。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -60,19 +60,20 @@ details pre{max-height:70vh;overflow:auto}
 </head>
 <body>
 <header>
-  <div class="top"><h1>サイバーネコの作り方</h1>
-  <p>三面図 1 枚を寸法の元にして、Blender の Python だけで形を作りました。スカルプトも、3D 生成 AI も使っていません。このページの数値とスクリプトで、同じものを作り直せます。</p></div>
-  <div id="stage" role="img" aria-label="回して見られるネコの3Dモデル"><div id="wait">モデルを読み込んでいます</div></div>
+  <div class="top"><h1>Cyberkemono 4 体の作り方</h1>
+  <p>ネコ、キツネ、イヌ、ウサギの 4 体を、三面図 1 枚ずつを寸法の元にして、Blender の Python だけで作りました。スカルプトも、3D 生成 AI も使っていません。このページの数値とスクリプトで、同じものを作り直せます。</p></div>
+  <div id="stage" role="img" aria-label="回して見られる3Dモデル。4体を切り替えられる"><div id="wait">モデルを読み込んでいます</div></div>
   <div class="ctl"><div class="bar" id="save"><button type="button" id="save-video" hidden>動画をダウンロード(mp4、4 MB)</button><button type="button" id="save-md" hidden>レシピをダウンロード(md)</button><button type="button" id="copy-md">レシピの md をコピー</button></div><p id="save-note" role="status"></p>
+  <b>動物(体と装備は共通で、頭だけを替える)</b><div class="bar" id="animal"></div>
   <b>動き(目と尻尾も変わる。カーソルを目で追う)</b><div class="bar" id="motion"></div>
   <b>表情(バイザーを外すと、素体のプリントに替わる)</b><div class="bar" id="face"></div>
   <b>中を見る</b><div class="bar" id="look"></div><b>装備</b><div class="bar" id="gear"></div></div>
 </header>
-<nav aria-label="目次"><a href="#overview">全体</a><a href="#lesson">直した点</a><a href="#base">素体</a><a href="#gear-make">装備</a><a href="#material">材質</a><a href="#rig">骨</a><a href="#eyes">表情</a><a href="#tail">尻尾</a><a href="#check">検査</a><a href="#ask">相談</a><a href="#code">スクリプト</a></nav>
+<nav aria-label="目次"><a href="#overview">全体</a><a href="#animals">4 体の違い</a><a href="#lesson">直した点</a><a href="#base">素体</a><a href="#gear-make">装備</a><a href="#material">材質</a><a href="#rig">骨</a><a href="#eyes">表情</a><a href="#tail">尻尾</a><a href="#check">検査</a><a href="#ask">相談</a><a href="#code">スクリプト</a></nav>
 
 <section id="overview">
   <h2>素体と装備は、9 つの部品に分かれている</h2>
-  <p><span class="w">体だけが骨で変形します。頭と装備は変形しない部品で、体に置いた「ソケット」という目印に付けます。このため、装備を外しても体に穴は開かず、同じ骨組みの別の動物へ付け替えられる作りです(別の動物では、まだ試していません)。</span></p>
+  <p><span class="w">体だけが骨で変形します。頭と装備は変形しない部品で、体に置いた「ソケット」という目印に付けます。このため、装備を外しても体に穴は開かず、同じ骨組みの別の動物へ付け替えられます。</span></p>
   <div class="scroll"><table class="stack"><thead><tr><th>部品</th><th>付ける場所</th><th>三角形</th><th>容量</th><th>中身</th></tr></thead><tbody id="parts"></tbody></table></div>
   <figure><video src="turn.mp4" width="1080" height="1080" controls muted loop playsinline preload="metadata" aria-label="ネコを1周回し、動きと表情を切り替える15秒の動画" style="width:min(100%,560px);height:auto;display:block"></video><figcaption>今の状態の動画(15 秒、音なし)。1 周回しながら、動きと表情を切り替える</figcaption></figure>
   <h3>工程</h3>
@@ -87,9 +88,32 @@ details pre{max-height:70vh;overflow:auto}
   <figure><img src="sheet-now.webp" alt="できた3Dモデルを同じ画角で撮った画像" width="1400" height="609"><figcaption>できた 3D。ブラウザの three.js で、同じ画角から撮ったもの</figcaption></figure>
 </section>
 
+<section id="animals">
+  <h2>4 体の違いは、頭だけで作る</h2>
+  <p><span class="w">体、装備、頭の丸み、首の位置は 4 体で共通です。動物ごとに変えたのは、口元、頬、耳の形と、プリントの板の高さだけです。数値は <code>scripts/blender/cyber_animals.py</code> の表にあり、<code>cyber_cat.py</code> がその表を読んで頭だけを作ります。</span></p>
+  <figure><img src="animals-compare.webp" alt="キツネ、イヌ、ウサギの頭。上が三面図、下ができた 3D" width="1800" height="697" loading="lazy"><figcaption>上が見本の三面図、下ができた 3D。3 体とも同じ画角</figcaption></figure>
+  <div class="scroll"><table class="stack"><thead><tr><th>頭</th><th>幅 × 高さ × 奥行(m)</th><th>三角形</th><th>容量</th><th>板の高さ</th><th>形の違い</th></tr></thead><tbody>
+    <tr><td>ネコ</td><td>0.86 × 0.84 × 0.79</td><td>15,568</td><td>82 KB</td><td>基準</td><td>三角の耳。口元に「ω」の段差</td></tr>
+    <tr><td>キツネ</td><td>0.96 × 0.90 × 0.85</td><td>15,498</td><td>77 KB</td><td>20 mm 下</td><td>高く尖った耳、前へ出た口元、頬の毛が左右 3 房ずつ</td></tr>
+    <tr><td>イヌ</td><td>1.07 × 0.74 × 0.83</td><td>15,000</td><td>73 KB</td><td>2 mm 上</td><td>頭頂から外へ折れて垂れる耳、丸い口元</td></tr>
+    <tr><td>ウサギ</td><td>0.84 × 1.10 × 0.78</td><td>15,588</td><td>69 KB</td><td>3 mm 上</td><td>長い耳、低い口元</td></tr>
+  </tbody></table></div>
+  <h3>形の作り方の違い</h3>
+  <div class="scroll"><table class="stack"><thead><tr><th>場所</th><th>作り方</th></tr></thead><tbody>
+    <tr><td>口元</td><td>横顔の線から頭の丸みを引いた差を、口元の出にする。キツネは口元が最も前へ出る</td></tr>
+    <tr><td>キツネの毛</td><td>先が細い楕円の塊を 1 房ずつ置き、頭と 1 枚の面にまとめる。先端の半径は約 9 mm</td></tr>
+    <tr><td>イヌの耳</td><td>高さごとに、前の端、後ろの端、中心の位置、厚みを決め、断面を積む。根元は頭に埋める</td></tr>
+    <tr><td>ウサギの耳</td><td>ネコと同じ、外側と内側の 2 本の線から作る。線の点だけを替える</td></tr>
+  </tbody></table></div>
+  <h3>装備の合わせ方</h3>
+  <p><span class="w">バイザーとヘッドセットは、4 体で同じ部品を使います。耳当てに当たるキツネの毛とイヌの耳は、変形 <code>headset_fit</code> で、ヘッドセットを付けている間だけ避けます。キツネは毛を耳当ての下へ寄せ、イヌは耳を耳当ての外側へかぶせます。耳の前の箱は、イヌでは耳の付け根に埋まるので隠します。</span></p>
+  <figure><img src="animals-gear.webp" alt="全部の装備を付けた 4 体の正面" width="1600" height="597" loading="lazy"><figcaption>同じ装備を付けた 4 体</figcaption></figure>
+  <figure><img src="animals-faces.webp" alt="4 体の素体の表情 5 種、ヘッドセットだけを付けた姿、走る姿" width="1800" height="1029" loading="lazy"><figcaption>左から、素体の表情 5 種、ヘッドセットだけ、走る姿。上からネコ、キツネ、イヌ、ウサギ</figcaption></figure>
+</section>
+
 <section id="lesson">
   <h2>野暮ったさの原因は、面の作り方だった</h2>
-  <p><span class="w">最初の版も、大きさと位置は見本と合っていました。それでも「芋くさい」「無機質」と見えたのは、次の 11 個が違っていたからです。</span></p>
+  <p><span class="w">最初の版も、大きさと位置は見本と合っていました。それでも「芋くさい」「無機質」と見えたのは、次の 11 個が違っていたからです。ここから尻尾の節までは、最初に作ったネコの数値で説明します。</span></p>
   <div class="three">
     <figure><img src="side-sample.webp" alt="見本の横顔" width="640" height="672"><figcaption>見本</figcaption></figure>
     <figure><img src="side-first.webp" alt="最初の版の横顔" width="640" height="672"><figcaption>最初の版</figcaption></figure>
@@ -267,10 +291,10 @@ y = -0.412 * k * cos(u / 0.415)</code></pre>
   <h2>頭と体は、自動の検査に合格している</h2>
   <div class="two">
     <div><h3>機械で調べたこと</h3><ul>
-      <li>骨 18 本の名前、親子、回転 0</li><li>体の面に穴がないこと</li><li>決まりの動き 7 つと、ソケットがあること</li><li>頭が幅 0.95、高さ 0.85、奥行 0.80 m、150,000 バイト以内</li></ul>
+      <li>骨 18 本の名前、親子、回転 0</li><li>体の面に穴がないこと</li><li>決まりの動き 7 つと、ソケットがあること</li><li>頭 4 つが幅 1.10、高さ 1.12、奥行 0.88 m、150,000 バイト以内(長い耳と垂れた耳が入るように、Cyberkemono の頭だけ上限を上げた)</li></ul>
       <p>装備は、三角形 5,000 以内を集計で確かめました。装備専用の自動検査は、まだありません。</p></div>
     <div><h3>わかっている弱点</h3><ul>
-      <li>耳の先が、見本より約 5 px(1 cm)低い。頭の高さの上限 0.85 m に合わせたため</li><li>陰は「ω」の面で焼き込んだので、口を平らにした表情にも同じ陰が残る</li><li>素体のプリントは、細い線を見せるために絵が大きく、部品の中で最も重い</li><li>バイザーの表情のうち、読み込み中の輪は、シートの扇形でなく丸い点で描いている</li><li>肩ひもは胸に固定なので、腕を大きく動かすと体からずれる</li><li>見本の横の絵にある、胸の前へ回るひもは作っていない。正面の絵には無く、2 枚の絵が食い違っている</li><li>目と尻尾の動きは three.js のコード。ほかのエンジンでは書き直しが要る</li><li>UV 展開をしていないので、模様や汚れの画像はまだ貼れない</li></ul></div>
+      <li>ネコの耳の先が、見本より約 5 px(1 cm)低い。上限を上げる前の形のまま</li><li>陰は「ω」の面で焼き込んだので、口を平らにした表情にも同じ陰が残る</li><li>素体のプリントは、細い線を見せるために絵が大きく、部品の中で最も重い</li><li>バイザーの表情のうち、読み込み中の輪は、シートの扇形でなく丸い点で描いている</li><li>肩ひもは胸に固定なので、腕を大きく動かすと体からずれる</li><li>見本の横の絵にある、胸の前へ回るひもは作っていない。正面の絵には無く、2 枚の絵が食い違っている</li><li>目と尻尾の動きは three.js のコード。ほかのエンジンでは書き直しが要る</li><li>UV 展開をしていないので、模様や汚れの画像はまだ貼れない</li><li>キツネとイヌの鼻は、見本では立体の丸い鼻。3D では小さな段差とプリントの鼻で表している</li><li>キツネは口元が前へ出ているので、口を大きく開けた表情は、下の端があごの裏へ回り、正面から少し切れて見える</li><li>イヌの耳は、見本より幅が片側で約 2 cm 狭く、頭との間に細いすき間がある</li><li>ウサギはヘッドセットの箱が耳の中に入らず、耳の外側の付け根に付く</li></ul></div>
   </div>
 </section>
 
@@ -292,8 +316,9 @@ y = -0.412 * k * cos(u / 0.415)</code></pre>
 <section class="ask">
   <h2>次に見てほしいところ</h2>
   <ol>
-    <li>ほかの動物を作るとき、耳とマズルのどちらの形が違う動物から始めるのがよいですか。候補はウサギ、キツネ、イヌです。</li>
-    <li>耳の先を見本の高さまで伸ばすなら、頭の高さの上限 0.85 m を上げてよいですか。</li>
+    <li>キツネの頬の毛とイヌの耳は、ヘッドセットを付けると形が変わります。この見え方でよいですか。</li>
+    <li>キツネとイヌの鼻は、見本のような立体にしますか。立体にすると、プリントの鼻は消し、表情の絵も描き直しになります。</li>
+    <li>次は、残りの 4 体と、部品としての登録のどちらを先に進めるのがよいですか。</li>
   </ol>
 </section>
 
@@ -303,9 +328,17 @@ y = -0.412 * k * cos(u / 0.415)</code></pre>
 <pre><code>blender -b -P scripts/blender/cyber_cat.py -- build/cyber/glb
 node scripts/print-sheet.mjs assets/source/faces/print.jpg build/cyber/print_sheet.png
 node scripts/decal-face.mjs build/cyber/glb/head_cyber_cat_01.glb demo/public/drafts/cyber/face_print_cat_01.glb build/cyber/print_sheet.png 0.594 -0.0495
-node scripts/cyber-pack.mjs build/cyber/glb demo/public/drafts/cyber demo/public/drafts/cyber/face_print_cat_01.glb
+# ほかの 3 体。頭と、プリントの板だけを作る
+blender -b -P scripts/blender/cyber_cat.py -- build/cyber/glb fox
+blender -b -P scripts/blender/cyber_cat.py -- build/cyber/glb dog
+blender -b -P scripts/blender/cyber_cat.py -- build/cyber/glb rabbit
+node scripts/decal-face.mjs build/cyber/glb/head_cyber_fox_01.glb demo/public/drafts/cyber/face_print_fox_01.glb build/cyber/print_sheet.png 0.594 -0.0695
+node scripts/decal-face.mjs build/cyber/glb/head_cyber_dog_01.glb demo/public/drafts/cyber/face_print_dog_01.glb build/cyber/print_sheet.png 0.594 -0.0475
+node scripts/decal-face.mjs build/cyber/glb/head_cyber_rabbit_01.glb demo/public/drafts/cyber/face_print_rabbit_01.glb build/cyber/print_sheet.png 0.594 -0.0465
+# 4 体をまとめて圧縮し、検査する
+node scripts/cyber-pack.mjs build/cyber/glb demo/public/drafts/cyber
 node scripts/validate.mjs --body demo/public/drafts/cyber/body_cyber_cat_01.glb
-node scripts/validate.mjs demo/public/drafts/cyber/head_cyber_cat_01.glb</code></pre>
+node scripts/validate.mjs demo/public/drafts/cyber/head_cyber_cat_01.glb   # fox、dog、rabbit も同じ</code></pre>
   <div id="files"></div>
 </section>
 
@@ -338,7 +371,7 @@ node scripts/validate.mjs demo/public/drafts/cyber/head_cyber_cat_01.glb</code><
   table('bones', ['骨', 'x', 'y', 'z'], [['hips',0,.284,0],['spine',0,.4183,0],['chest',0,.6808,0],['head',0,.869,0],['UpperArm(左右)',.1484,.7747,0],['LowerArm',.3175,.7747,-.0097],['Hand',.4992,.7747,0],['UpperLeg',.1197,.3635,0],['LowerLeg',.1197,.2046,.0055],['Foot',.1197,.1017,-.013],['Toes',.1197,.0182,.0675]].map(([n, ...p]) => [n, ...p.map((v) => v.toFixed(4))]));
   table('sockets', ['ソケット', 'x', 'y', 'z'], [['head',0,.869,0],['head_top',0,1.4567,0],['face',0,.869,0],['face_eyes',0,1.1427,.37],['face_mouth',0,1.0527,.37],['back',0,.6808,-.217],['tail',0,.31,-.14],['hand_L',.5622,.7747,.007],['hand_R',-.5622,.7747,.007]].map(([n, ...p]) => [n, ...p.map((v) => v.toFixed(4))]));
   for (const cells of document.querySelectorAll('.stack')) { const h = [...cells.tHead.rows[0].cells].map((c) => c.textContent); for (const r of cells.tBodies[0].rows) [...r.cells].forEach((c, i) => { c.dataset.l = h[i]; }); }
-  for (const [file, name] of [['cyber_cat.txt', '形を作るスクリプト(Blender の Python)'], ['visor-faces.js', 'バイザーの表情 16 種の点の表'], ['visor-eyes.js', 'バイザーの動き(three.js)'], ['print-face.js', '素体のプリントの切り替え(three.js)'], ['tail-motion.js', '尻尾の動き(three.js)'], ['merge.js', '面を 1 つにまとめる(three.js)'], ['viewer.js', '表示(three.js)']]) {
+  for (const [file, name] of [['cyber_cat.txt', '形を作るスクリプト(Blender の Python)'], ['cyber_animals.txt', 'キツネ、イヌ、ウサギの寸法の表(Blender の Python)'], ['visor-faces.js', 'バイザーの表情 16 種の点の表'], ['visor-eyes.js', 'バイザーの動き(three.js)'], ['print-face.js', '素体のプリントの切り替え(three.js)'], ['tail-motion.js', '尻尾の動き(three.js)'], ['merge.js', '面を 1 つにまとめる(three.js)'], ['viewer.js', '表示(three.js)']]) {
     const d = document.createElement('details');
     d.innerHTML = '<summary></summary><button type="button">写す</button><pre><code>読み込んでいます</code></pre>';
     d.querySelector('summary').textContent = name;
@@ -377,7 +410,7 @@ node scripts/validate.mjs demo/public/drafts/cyber/head_cyber_cat_01.glb</code><
 <script type="module">
 const $ = (id) => document.getElementById(id);
 try {
-  const { createViewer, FACES, GEAR, MOTIONS } = await import('./viewer.js');
+  const { createViewer, ANIMALS, FACES, GEAR, MOTIONS } = await import('./viewer.js');
   const v = await createViewer($('stage'), 'models.json');
   $('wait').remove();
   const add = (box, text, on, click) => {
@@ -388,6 +421,11 @@ try {
     return b;
   };
   const toggle = (box, text, on, set) => add(box, text, on, (b) => { const x = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', x); set(x); });
+  const animals = ANIMALS.map(([id, text]) => add('animal', text, id === 'cat', async (b) => {
+    animals.forEach((a) => { a.disabled = true; });
+    try { await v.setAnimal(id); animals.forEach((a) => a.setAttribute('aria-pressed', a === b)); } catch (e) { console.error(e); }
+    animals.forEach((a) => { a.disabled = false; });
+  }));
   const moves = MOTIONS.map(([id, text]) => add('motion', text, id === 'idle', (b) => { moves.forEach((m) => m.setAttribute('aria-pressed', m === b)); v.play(id); }));
   const NAMES = ['ふつう', 'まばたき', '喜ぶ', '怒る', '悲しい', '驚く', 'ウインク', '眠い', '得意げ', '困る', '好き', '目が回る', 'エラー', '読み込み中', '話す(大)', '話す(小)'];
   const auto = add('face', '動きに合わせる', true, () => v.express(v.mood, false));

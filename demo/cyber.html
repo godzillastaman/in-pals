@@ -9,6 +9,8 @@
   import { createViewer } from './cyber/viewer.js';
   import * as THREE from 'three';
   const v = (window.cyber = await createViewer(document.getElementById('stage'), '/drafts/cyber/models.json'));
+  const animal = new URLSearchParams(location.search).get('a'); // ?a=fox で頭を替える
+  if (animal) await v.setAnimal(animal);
   // 三面図と同じ画角で 1 枚ずつ見る。sheet(角度, 中心x, 中心y, 高さ m)
   v.view = (deg, x, y, h, ortho = true) => {
     const a = innerWidth / innerHeight, c = new THREE.OrthographicCamera(-h * a / 2, h * a / 2, h / 2, -h / 2, 0.1, 20), r = deg * Math.PI / 180;
