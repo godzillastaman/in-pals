@@ -1,0 +1,38 @@
+# in-pals
+
+Small 3D characters for the web, built from swappable parts. Bodies, heads, faces and accessories share one rig, so any head fits any body.
+
+> Early work in progress. There is no published package yet, and the rig may still change.
+
+![Cyberkemono cat: front, side and back](docs/cyberkemono/recipe/sheet-now.webp)
+
+## Try it
+
+```sh
+npm install
+npm run dev
+```
+
+Then open http://localhost:5199. It shows the parts in `registry/`.
+
+## What is here
+
+| Path | Contents |
+| --- | --- |
+| `registry/` | Bodies, heads, faces and accessories (glTF), plus a React Three Fiber component |
+| `docs/rig.md` | The rig: 18 bones, sockets, sizes and material names (Japanese) |
+| `docs/cyberkemono/` | The cat above: spec, source images and the full recipe (Japanese) |
+| `scripts/` | Build, compress and validate parts |
+
+`npm run validate` checks every part in the registry.
+
+## The Cyberkemono cat
+
+An experiment, not in the registry yet. Its shape is code: `scripts/blender/cyber_cat.py` builds the body, the head and six pieces of gear in Blender 5.3. [recipe.md](docs/cyberkemono/recipe/recipe.md) lists every measurement and command. The reference images in `assets/source/` were made with an image generation AI.
+
+## License
+
+- Code: [MIT](LICENSE)
+- 3D models, textures and images: [CC0 1.0](LICENSE-ASSETS). No credit needed.
+
+The skeleton and the motions are adapted from [KayKit Character Pack: Adventurers](https://github.com/KayKit-Game-Assets/KayKit-Character-Pack-Adventures-1.0) by Kay Lousberg (CC0). See [third_party/kaykit](third_party/kaykit/README.md).
