@@ -1,0 +1,82 @@
+{
+  "schemaVersion": "1.2.0",
+  "license": "MIT",
+  "rig": "in-pals-rig-1",
+  "bodyType": "cyberkemono",
+  "stylePreset": "@cyberkemono_vinyl_3d",
+  "unit": "m",
+  "up": "+Y",
+  "front": "+Z",
+  "characterLeft": "+X",
+  "restPose": "T-pose, all bone rotations 0",
+  "normalization": {
+    "origin": [0, 0, 0],
+    "neckBoundaryY": 0.869,
+    "waistBoundaryY": 0.38,
+    "armHorizontalY": 0.7747,
+    "headToBodyRatio": 2.6,
+    "estimatedTotalHeightRange": [1.15, 1.45]
+  },
+  "modularSlots": {
+    "head": { "file": "head_*.glb", "meshName": "mesh_head", "cutY": 0.869, "origin": "neck", "attachTo": "socket_head", "skinned": false, "sockets": ["socket_head_top", "socket_face", "socket_face_eyes", "socket_face_mouth"] },
+    "body": { "file": "body_*.glb", "meshName": "mesh_body", "topY": 0.869, "bottomY": 0.0, "origin": "ground", "skinned": true, "sockets": ["socket_head", "socket_back", "socket_tail", "socket_hand_L", "socket_hand_R"] },
+    "torso": { "meshName": "mesh_torso", "topY": 0.869, "bottomY": 0.38 },
+    "legs": { "meshName": "mesh_legs", "topY": 0.38, "bottomY": 0.0 },
+    "face": { "socket": "socket_face", "types": ["decal", "solid"], "decal": { "meshName": "decal_face", "sizeMeters": 0.46, "normalOffsetMeters": 0.008 } }
+  },
+  "bones": [
+    { "name": "hips", "parent": null, "position": [0, 0.284, 0] },
+    { "name": "spine", "parent": "hips", "position": [0, 0.4183, 0] },
+    { "name": "chest", "parent": "spine", "position": [0, 0.6808, 0] },
+    { "name": "head", "parent": "chest", "position": [0, 0.869, 0] },
+    { "name": "leftUpperArm", "parent": "chest", "position": [0.1484, 0.7747, 0] },
+    { "name": "leftLowerArm", "parent": "leftUpperArm", "position": [0.3175, 0.7747, -0.0097] },
+    { "name": "leftHand", "parent": "leftLowerArm", "position": [0.4992, 0.7747, 0] },
+    { "name": "leftUpperLeg", "parent": "hips", "position": [0.1197, 0.3635, 0] },
+    { "name": "leftLowerLeg", "parent": "leftUpperLeg", "position": [0.1197, 0.2046, 0.0055] },
+    { "name": "leftFoot", "parent": "leftLowerLeg", "position": [0.1197, 0.1017, -0.013] },
+    { "name": "leftToes", "parent": "leftFoot", "position": [0.1197, 0.0182, 0.0675] },
+    { "name": "rightUpperArm", "parent": "chest", "position": [-0.1484, 0.7747, 0] },
+    { "name": "rightLowerArm", "parent": "rightUpperArm", "position": [-0.3175, 0.7747, -0.0097] },
+    { "name": "rightHand", "parent": "rightLowerArm", "position": [-0.4992, 0.7747, 0] },
+    { "name": "rightUpperLeg", "parent": "hips", "position": [-0.1197, 0.3635, 0] },
+    { "name": "rightLowerLeg", "parent": "rightUpperLeg", "position": [-0.1197, 0.2046, 0.0055] },
+    { "name": "rightFoot", "parent": "rightLowerLeg", "position": [-0.1197, 0.1017, -0.013] },
+    { "name": "rightToes", "parent": "rightFoot", "position": [-0.1197, 0.0182, 0.0675] }
+  ],
+  "sockets": [
+    { "name": "socket_head", "parent": "head", "position": [0, 0.869, 0] },
+    { "name": "socket_head_top", "parent": "head", "position": [0, 1.4567, 0] },
+    { "name": "socket_face", "parent": "head", "position": [0, 0.869, 0] },
+    { "name": "socket_face_eyes", "parent": "head", "position": [0, 1.1427, 0.37], "supportsOccludesFaceDecal": true },
+    { "name": "socket_face_mouth", "parent": "head", "position": [0, 1.0527, 0.37] },
+    { "name": "socket_back", "parent": "chest", "position": [0, 0.6808, -0.217] },
+    { "name": "socket_tail", "parent": "hips", "position": [0, 0.31, -0.14] },
+    { "name": "socket_hand_L", "parent": "leftHand", "position": [0.5622, 0.7747, 0.007] },
+    { "name": "socket_hand_R", "parent": "rightHand", "position": [-0.5622, 0.7747, 0.007] }
+  ],
+  "materials": {
+    "skinSyncSlots": ["mat_skin", "mat_primary"],
+    "outfitSlots": ["mat_outfit_primary", "mat_outfit_accent"],
+    "fxSlots": ["mat_emissive", "mat_face_decal"]
+  },
+  "expressions4x4": [
+    "idle", "blink", "happy", "angry",
+    "sad", "surprised", "wink", "sleepy",
+    "smug", "confused", "love", "dizzy",
+    "error", "loading", "talk_open", "talk_half"
+  ],
+  "animations": ["idle", "walk", "run", "cheer", "jump", "sit", "spin", "wave"],
+  "qaGates": {
+    "baseMeshTrisRange": [10000, 20000],
+    "outfitSplitMaxTris": 8000,
+    "accessoryMaxTris": 5000,
+    "bodyMaxBytes": 2097152,
+    "headMaxBytes": 150000,
+    "headMaxSizeMeters": { "width": 0.95, "height": 0.85, "depth": 0.8, "belowOrigin": 0.05 },
+    "accessoryMaxBytes": 819200,
+    "neckBoundaryToleranceMeters": 0.015,
+    "waistBoundaryToleranceMeters": 0.015,
+    "footContactMaxDriftMeters": 0.02
+  }
+}

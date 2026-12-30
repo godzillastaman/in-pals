@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<title>サイバーネコの作り方</title>
+<meta name="claude:search" content="白いネコのロボット風3Dキャラクターの制作レシピ。回して見られる3Dモデルと15秒の動画に、分解、面の線、骨、動き、表情の切り替えが付く。寸法、耳の断面、材質、骨、素体とバイザーの表情 16 種ずつ、尻尾の式、検査の条件、弱点を順に載せる。薄い灰色の地に水色と橙色。3DCG、Blender、glTF、キャラクターモデリングの技術資料。">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
+<style>
+:root{color-scheme:light;--bg:#dcdddd;--paper:#f6f6f5;--ink:#22262c;--soft:#555c66;--line:#b9bdc2;--slate:#4c5058;--cyan:#58d3e2;--amber:#ffb84a}
+*{box-sizing:border-box;min-width:0}
+html{scroll-padding-top:64px}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.75 "Zen Kaku Gothic New",system-ui,sans-serif;overflow-x:clip}
+section,header,footer{padding:clamp(32px,5vw,68px) max(5vw,16px)}
+section>*,header>*{max-width:1180px;margin-inline:auto}
+section:nth-of-type(odd){background:var(--paper)}
+h1{font-weight:900;font-size:clamp(32px,3.4vw,44px);line-height:1.12;margin:0 0 12px}
+h2{font-weight:900;font-size:clamp(25px,3vw,34px);line-height:1.25;margin:0 auto 14px}
+h3{font-size:19px;line-height:1.4;margin:30px auto 6px}
+p{margin:0 auto 14px}p,li{line-break:strict}
+section>p,section>ul,section>ol{max-width:1180px}section>p{text-wrap:pretty}
+p>span.w{display:block;max-width:44em}
+a{color:inherit}
+header{padding-top:clamp(20px,3vw,36px);padding-bottom:0;background:var(--bg)}
+.top{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1.2fr);gap:24px;align-items:end}
+.top p{max-width:32em}
+#stage{height:min(74vh,720px);min-height:440px;touch-action:pan-y;cursor:grab;position:relative}
+#stage canvas{display:block;width:100%;height:100%}
+#wait{position:absolute;inset:0;display:grid;place-items:center;color:var(--soft)}
+.bar{display:flex;flex-wrap:wrap;gap:6px;margin-bottom:8px}
+button{font:inherit;font-size:15px;min-height:44px;padding:6px 14px;border:1px solid var(--slate);border-radius:4px;background:var(--paper);color:var(--ink);cursor:pointer}
+button[aria-pressed=true]{background:var(--slate);color:#fff}
+button:focus-visible,a:focus-visible,summary:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.ctl{padding-bottom:28px}.ctl b{font-size:14px;display:block;margin:8px 0 4px}
+nav{background:var(--slate);color:#fff;padding:0 max(5vw,16px);display:flex;gap:20px;overflow-x:auto;z-index:5}
+nav a{flex:none;padding:14px 0;text-decoration:none;font-size:15px}
+@media(min-width:900px){nav{position:sticky;top:0}}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px}
+figure{margin:0 auto 18px}img{display:block;width:100%;height:auto;background:var(--bg)}
+figcaption{font-size:14px;color:var(--soft);padding-top:6px}
+.two{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px 40px}
+table{border-collapse:collapse;width:100%;font-size:15px;margin:6px 0 18px}
+th,td{text-align:left;vertical-align:top;padding:8px 12px 8px 0;border-bottom:1px solid var(--line)}
+th{font-weight:700;border-bottom:2px solid var(--slate)}
+.n td:not(:first-child),.n th:not(:first-child){text-align:right;font-variant-numeric:tabular-nums}
+.scroll,pre{overflow-x:auto}
+code{font:14px/1.6 ui-monospace,Consolas,monospace;overflow-wrap:anywhere}
+pre{background:var(--ink);color:#eef1f4;padding:16px;border-radius:4px;margin:8px auto 18px}pre code{overflow-wrap:normal;white-space:pre}
+.sw{display:inline-block;width:18px;height:18px;border:1px solid var(--slate);border-radius:3px;vertical-align:-3px;margin-right:8px}
+ol.steps{list-style:none;padding:0;display:grid;grid-template-columns:repeat(auto-fit,minmax(190px,1fr));gap:18px 26px;counter-reset:s}
+ol.steps li{border-top:4px solid var(--slate);padding-top:10px}
+ol.steps b{display:block;font-size:18px}
+.ask{background:var(--slate)!important;color:#fff}.ask li{margin-bottom:12px;max-width:52em}
+summary{cursor:pointer;min-height:44px;font-weight:700;padding:8px 0}
+details pre{max-height:70vh;overflow:auto}
+@media(max-width:760px){.top,.two{grid-template-columns:minmax(0,1fr)}.three{grid-template-columns:repeat(3,minmax(0,1fr));gap:6px}
+.stack thead{display:none}.stack tr{display:grid;padding-block:10px;border-bottom:1px solid var(--line)}.stack td{display:flow-root;border:0;padding:3px 0 3px 7em;text-align:left!important}.stack td::before{content:attr(data-l);float:left;width:6.5em;margin-left:-7em;color:var(--soft)}}
+</style>
+<script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.188.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.188.0/examples/jsm/"}}</script>
+</head>
+<body>
+<header>
+  <div class="top"><h1>サイバーネコの作り方</h1>
+  <p>三面図 1 枚を寸法の元にして、Blender の Python だけで形を作りました。スカルプトも、3D 生成 AI も使っていません。このページの数値とスクリプトで、同じものを作り直せます。</p></div>
+  <div id="stage" role="img" aria-label="回して見られるネコの3Dモデル"><div id="wait">モデルを読み込んでいます</div></div>
+  <div class="ctl"><b>動き(目と尻尾も変わる。カーソルを目で追う)</b><div class="bar" id="motion"></div>
+  <b>表情(バイザーを外すと、素体のプリントに替わる)</b><div class="bar" id="face"></div>
+  <b>中を見る</b><div class="bar" id="look"></div><b>装備</b><div class="bar" id="gear"></div></div>
+</header>
+<nav aria-label="目次"><a href="#overview">全体</a><a href="#lesson">直した点</a><a href="#base">素体</a><a href="#gear-make">装備</a><a href="#material">材質</a><a href="#rig">骨</a><a href="#eyes">表情</a><a href="#tail">尻尾</a><a href="#check">検査</a><a href="#ask">相談</a><a href="#code">スクリプト</a></nav>
+
+<section id="overview">
+  <h2>素体と装備は、9 つの部品に分かれている</h2>
+  <p><span class="w">体だけが骨で変形します。頭と装備は変形しない部品で、体に置いた「ソケット」という目印に付けます。このため、装備を外しても体に穴は開かず、同じ骨組みの別の動物へ付け替えられる作りです(別の動物では、まだ試していません)。</span></p>
+  <div class="scroll"><table class="stack"><thead><tr><th>部品</th><th>付ける場所</th><th>三角形</th><th>容量</th><th>中身</th></tr></thead><tbody id="parts"></tbody></table></div>
+  <figure><video src="turn.mp4" width="720" height="720" controls muted loop playsinline preload="metadata" aria-label="ネコを1周回し、動きと表情を切り替える15秒の動画" style="width:min(100%,560px);height:auto;display:block"></video><figcaption>今の状態の動画(15 秒、音なし)。1 周回しながら、動きと表情を切り替える</figcaption></figure>
+  <h3>工程</h3>
+  <ol class="steps">
+    <li><b>寸法を取る</b>三面図の 467 px を 1 m、足裏の y=972 px を高さ 0 とする。首の付け根が、骨組みの決まりの 0.869 m と合う縮尺。</li>
+    <li><b>形を作る</b>Blender 5.3 をコマンドで動かす。約 15 秒で全部品を作り直す。</li>
+    <li><b>圧縮する</b>glTF に書き出し、meshopt で圧縮する。体には、既存の素体の動き 7 つを移す。</li>
+    <li><b>検査する</b>骨の名前、体の穴、頭の大きさと容量を機械で調べる。</li>
+    <li><b>見比べる</b>三面図と同じ画角で撮り、上下に並べて差を直す。</li>
+  </ol>
+  <figure><img src="sheet-sample.webp" alt="見本の三面図。正面、横、背中" width="1400" height="609"><figcaption>見本。画像生成 AI で作った三面図</figcaption></figure>
+  <figure><img src="sheet-now.webp" alt="できた3Dモデルを同じ画角で撮った画像" width="1400" height="609"><figcaption>できた 3D。ブラウザの three.js で、同じ画角から撮ったもの</figcaption></figure>
+</section>
+
+<section id="lesson">
+  <h2>野暮ったさの原因は、面の作り方だった</h2>
+  <p><span class="w">最初の版も、大きさと位置は見本と合っていました。それでも「芋くさい」「無機質」と見えたのは、次の 11 個が違っていたからです。</span></p>
+  <div class="three">
+    <figure><img src="side-sample.webp" alt="見本の横顔" width="640" height="672"><figcaption>見本</figcaption></figure>
+    <figure><img src="side-first.webp" alt="最初の版の横顔" width="640" height="672"><figcaption>最初の版</figcaption></figure>
+    <figure><img src="side-now.webp" alt="今の版の横顔" width="640" height="672"><figcaption>今の版</figcaption></figure>
+  </div>
+  <div class="scroll"><table class="stack"><thead><tr><th>場所</th><th>最初の版</th><th>今の版</th></tr></thead><tbody>
+    <tr><td>輪郭</td><td>点をなめらかな曲線でつないだ</td><td>直線の多角形にし、角だけを 12 mm 丸めた</td></tr>
+    <tr><td>輪郭の取り方</td><td>目で見て数値を決めた</td><td>見本を 2.5〜4 倍に拡大し、角の画素をそのまま座標に変えた</td></tr>
+    <tr><td>面取り</td><td>面の向きを一様にならし、平らな面まで丸く見えた</td><td>1 段の面取りに、広い面の向きを優先する法線を付けた。平らな面と細い光に分かれる</td></tr>
+    <tr><td>重なり</td><td>板 1 枚</td><td>台、板、差し込み、光の 3〜4 段</td></tr>
+    <tr><td>光</td><td>太く、一様に明るい輪</td><td>幅 3〜7 mm の短い線。輪は 3 つの弧に分けた</td></tr>
+    <tr><td>頭の輪郭</td><td>球を変形する式 1 つで近似した</td><td>装備なしの三面図から、23 の高さで横幅、前、後ろの出を測ってつないだ。頬が張り、上がすぼまる</td></tr>
+    <tr><td>鼻と口</td><td>球を 2 つと、小さな三角を足した</td><td>足さずに、1 枚の面を押し引きした。鼻先から口元、あごまで 1 本の線でつながる</td></tr>
+    <tr><td>耳</td><td>前だけ浅くくぼませた</td><td>縁の線を 2 本引き、内と外の膨らみをつないだ殻にした。付け根は頭になじませた</td></tr>
+    <tr><td>耳の箱</td><td>正面を向いた箱で、横からは側面しか見えなかった</td><td>窓を外へ 22 度向けた。横からも、上面、窓、側面の 3 面が見える</td></tr>
+    <tr><td>バックパック</td><td>まっすぐ立つ箱を並べた</td><td>体側と外側で、輪郭も傾きも違う箱にした。横の見本の線 2 本ずつを、そのまま傾きに使う</td></tr>
+    <tr><td>顔のプリント</td><td>平らなシールとして貼り、目が 55 mm、くぼみの下にずれていた</td><td>鼻、口、目を分けて置き直し、立体の起伏に重ねた。口の形が違う表情では、顔の面も変える</td></tr>
+  </tbody></table></div>
+  <h3>横から見た装備</h3>
+  <div class="two">
+    <figure><img src="gear-sample.webp" alt="見本の横姿" width="800" height="582"><figcaption>見本</figcaption></figure>
+    <figure><img src="gear-now.webp" alt="今の版の横姿" width="800" height="582"><figcaption>今の版</figcaption></figure>
+  </div>
+</section>
+
+<section id="base">
+  <h2>素体は、断面を積んで 1 枚の面にまとめる</h2>
+  <p><span class="w">形を重ねたあと、細かい格子に置き換えて 1 枚の閉じた面にします(ボクセルリメッシュ)。続けて表面をならし、三角形を減らします。単位はメートル、+Z が上、−Y が正面、+X がキャラの左です。</span></p>
+  <div class="two">
+    <div><h3>頭の輪郭</h3><p>装備なしの三面図で測った値です(px、1 m = 467 px)。高さは画像の上からの位置で、実際の高さは (997 − y) / 467 m です。上から見た断面は、指数 2.25 の少し四角い楕円にします。口元の出は、この表に含めません。</p>
+    <div class="scroll"><table class="n" id="skull"></table></div></div>
+    <div><h3>口元と鼻</h3><p>なめらかにした面の点を、正面へ動かします。S は 0 から 1 へなめらかに上がる関数、a は |x| です(m)。</p>
+<pre><code>口元全体  M(z) * exp(-(a/0.118)^2)
+          M は高さごとの出。最大 23 px
+目のくぼみ -0.021 * exp(-((a-0.172)/0.078)^2
+                 -((z-1.190)/0.072)^2)
+口の線    t = (a - 0.057) / 0.057
+          L = 0.984 + (t&lt;0 ? 0.026 : 0.036) * t^2
+口の膨らみ +0.0155 * (1-(a/0.124)^2)^0.7
+          * S(-0.009, 0.016, z - L)
+          * (1 - S(1.030, 1.095, z))
+鼻の下の溝 -0.005 * exp(-(x/0.0085)^2)
+鼻        +0.014 * 角の丸い逆三角形</code></pre>
+    <p>口の線の下で面が急に下がるので、影が「ω」の形に出ます。線を彫る必要はありません。</p></div>
+  </div>
+  <h3>後の処理</h3>
+  <div class="scroll"><table class="n"><thead><tr><th></th><th>頭</th><th>体</th></tr></thead><tbody>
+    <tr><td>格子の細かさ</td><td>4.2 mm</td><td>6 mm</td></tr><tr><td>全体をならす回数(強さ 0.5)</td><td>9</td><td>22</td></tr><tr><td>つなぎ目だけを追加でならす回数</td><td>45(耳の付け根)</td><td>110(脚の付け根)</td></tr><tr><td>三角形の目標</td><td>15,000</td><td>13,200</td></tr></tbody></table></div>
+  <p>三角形を減らすとき、鼻と口のまわりは細かいまま残します。足裏は高さ 0 で平らにします。くぼみの陰は、各頂点から 72 方向へ 0.22 m まで線を飛ばして求め、頂点の色に焼き込みます。</p>
+  <h3>耳の縁</h3>
+  <p><span class="w">外側の線と開口の線を、同じ 12 点で引きます(正面の px。x は顔の中心から)。2 本を、向き (0.52, −0.854, 0.02) の傾いた面に置き、外側は 228 mm、内側は 125 mm 後ろへ膨らませて殻にします。</span></p>
+  <div class="scroll"><table class="n" id="ear"></table></div>
+  <h3>胴と脚の断面</h3>
+  <div class="two"><div class="scroll"><table class="n" id="trunk"></table></div><div class="scroll"><table class="n" id="leg"></table></div></div>
+  <h3>腕、手足</h3>
+  <p><span class="w">楕円体をいくつか包む形(凸包)で作ります。値は中心(x, y, z)と半径です。片側だけ書いています。</span></p>
+  <div class="scroll"><table class="stack"><thead><tr><th>場所</th><th>中心</th><th>半径</th></tr></thead><tbody id="blobs"></tbody></table></div>
+  <p>腹の色分けは、体の表面から 6 mm 浮かせた薄い板です。中心の高さ 0.545 m、縦の半径 0.228 m、横の半径 0.190 m で、上へいくほど 10% 細くします。</p>
+</section>
+
+<section id="gear-make">
+  <h2>装備は、見本の角をなぞって厚みを付ける</h2>
+  <p><span class="w">拡大した見本の画素を、次の式でメートルに直します。輪郭を手で写し取るだけなので、形を直すときも画素の値を変えれば済みます。</span></p>
+  <div class="scroll"><table class="stack"><thead><tr><th>見る向き</th><th>切り出し(左上)</th><th>倍率</th><th>画素から座標へ</th></tr></thead><tbody>
+    <tr><td>横顔</td><td>800, 155</td><td>3</td><td>y = (px − 615) / 1401、z = (2451 − py) / 1401</td></tr>
+    <tr><td>正面</td><td>165, 155</td><td>2.5</td><td>x = (px − 600) / 1167.5、z = (2042.5 − py) / 1167.5</td></tr>
+    <tr><td>背中</td><td>1430, 540</td><td>3</td><td>x = (495 − px) / 1401、z = (1296 − py) / 1401</td></tr>
+    <tr><td>背中の細部</td><td>1460, 540</td><td>5</td><td>x = (675 − px) / 2335、z = (2160 − py) / 2335</td></tr>
+    <tr><td>横の全体</td><td>0, 0</td><td>1</td><td>y = (px − 1005) / 467、z = (972 − py) / 467</td></tr>
+    <tr><td>手首</td><td>30, 505</td><td>4</td><td>x = (px − 1500) / 1868、z = (1868 − py) / 1868</td></tr></tbody></table></div>
+  <div class="two">
+    <div><h3>形を作る 5 つの道具</h3><ul>
+      <li><b>板</b>: 輪郭に厚みを付け、4〜7 mm の面取りをする。上の面を 84〜96% に縮めると、斜めの側面ができる</li>
+      <li><b>傾いた箱</b>: バックパック用。体側と外側の輪郭を同じ数の点で書き、それぞれを別の傾きの面に置いてつなぐ</li>
+      <li><b>回転体</b>: 耳当て、噴射口、尻尾の関節。半径と高さの列を回す</li>
+      <li><b>帯</b>: 断面を線に沿わせる。ひも、マイクの腕、光る線</li>
+      <li><b>曲面の板</b>: バイザー専用。下の曲面に沿わせる</li></ul></div>
+    <div><h3>バイザーの曲面</h3><p>u は曲面に沿った横の長さ、z は高さです。</p>
+<pre><code>k = 1 - 3 * (z - 1.215)^2
+x =  0.418 * k * sin(u / 0.415)
+y = -0.412 * k * cos(u / 0.415)</code></pre>
+    <p>輪郭を正面から見た x で補間すると、側面で線が波打ちました。u で補間すると直線になります。</p></div>
+  </div>
+  <h3>バイザーの枠</h3>
+  <p><span class="w">外と内の輪郭を同じ数の点で作り、その間を断面でつなぎます。表は (u, z) の右半分です。</span></p>
+  <div class="scroll"><table class="n" id="frame"></table></div>
+  <p>断面は、外からの割合と曲面からの高さで、(4%, −22 mm)、(0%, 11)、(10%, 22)、(55%, 25)、(90%, 15)、(100%, 3) の 6 点です。</p>
+  <h3>部品ごとの要点</h3>
+  <ul>
+    <li><b>ヘッドセット</b>: 耳当ての中心は (0.394, 0.048, 1.193)。外の輪の半径 128.5 mm、白い輪 104.5 mm、中の円盤 77.5 mm。頭の帯は、頭の丸みの式に沿わせます。マイクはキャラの左だけです。</li>
+    <li><b>バックパック</b>: 奥行きは、横の画像の 2 点を通る直線で決めます。羽の体側は (1090, 585)-(1107, 710)、外側は (1135, 590)-(1157, 665)、中央の板の外側は (1155, 597)-(1176, 662) です。光る管は、羽の横の面に作った溝へ両端を差し込み、34 mm ふくらませます。</li>
+    <li><b>肩ひも</b>: 肩の上は中心から、脇の下は真横から、体の表面へ線を当てて 36 点を求めます。脇の下の輪は、中心 (y 0.026, z 0.732)、横 158 mm、縦 144 mm の楕円です。ならしては表面へ戻す処理を 3 回します。留め具 3 つは、横の画像の位置に最も近い点へ付けます。</li>
+    <li><b>手首の装備</b>: 半径 90 mm の円筒に沿う鞍形の板を、下の暗い板より 8 mm 小さく重ねます。左がホログラム、右がブレードです。</li>
+  </ul>
+</section>
+
+<section id="material">
+  <h2>色は白、灰色 3 段、水色、橙色に絞る</h2>
+  <p><span class="w">画像は使わず、すべて単色の材質です。例外は、素体の顔のプリントと、目を動かせない環境のために入れた、笑った目の静止画 1 枚です。</span></p>
+  <div class="scroll"><table class="stack"><thead><tr><th>名前</th><th>色</th><th>粗さ</th><th>金属</th><th>発光</th><th>使う場所</th></tr></thead><tbody id="mats"></tbody></table></div>
+  <p>表示側は、部屋の映り込みの明るさ 0.54、主な光 0.8(左上の前)、後ろの光 1.05(右の奥)です。頬と首に落ちる水色は、強さ 0.05、届く距離 0.6 m の点光源 3 つで作っています。</p>
+</section>
+
+<section id="rig">
+  <h2>骨は 18 本、基本の姿勢では回転を持たない</h2>
+  <p><span class="w">T ポーズですべての骨の回転を 0 にそろえています。そのため、同じ骨組みの体なら、動きのデータをそのまま移せます。座標は glTF の向き(+Y が上、+Z が正面)で、左右は x の符号が逆になるだけです。</span></p>
+  <div class="two"><div class="scroll"><table class="n" id="bones"></table></div><div class="scroll"><table class="n" id="sockets"></table></div></div>
+  <h3>骨の重み</h3>
+  <p><span class="w">骨からの距離ではなく、体の位置で決めます。境目は、次の範囲でなめらかに混ぜます。</span></p>
+  <div class="scroll"><table class="stack"><thead><tr><th>境目</th><th>混ぜる範囲</th></tr></thead><tbody>
+    <tr><td>胸と上腕</td><td>x 0.13〜0.23 m(高さ 0.60〜0.70 m より上だけ)</td></tr><tr><td>上腕と前腕</td><td>x 0.27〜0.365 m</td></tr><tr><td>前腕と手</td><td>x 0.46〜0.54 m</td></tr>
+    <tr><td>胴と太もも</td><td>高さ 0.24〜0.42 m</td></tr><tr><td>太ももとすね</td><td>高さ 0.16〜0.25 m</td></tr><tr><td>すねと足</td><td>高さ 0.07〜0.13 m</td></tr>
+    <tr><td>腰と背骨</td><td>高さ 0.33〜0.48 m</td></tr><tr><td>背骨と胸</td><td>高さ 0.55〜0.72 m</td></tr></tbody></table></div>
+  <p>動きは待機、歩く、走る、喜ぶ、跳ぶ、座る、回るの 7 つです。KayKit の Knight(CC0)の動きを、この骨組みに直したものを使っています。</p>
+</section>
+
+<section id="eyes">
+  <h2>表情は、素体とバイザーに 16 種ずつある</h2>
+  <p><span class="w">2 つは同じ名前と順番です。1 つの指示で両方が変わり、バイザーを付けている間は、素体のプリントを隠します。</span></p>
+  <div class="two">
+    <figure><img src="faces-print.webp" alt="素体に貼った表情16種の一覧" width="1000" height="563"><figcaption>素体のプリント。目や口の形で見せる</figcaption></figure>
+    <figure><img src="faces-visor.webp" alt="バイザーの表情16種の一覧" width="1000" height="563"><figcaption>バイザー。光の点で見せる</figcaption></figure>
+  </div>
+  <p>左上から順に、ふつう、まばたき、喜ぶ、怒る / 悲しい、驚く、ウインク、眠い / 得意げ、困る、好き、目が回る / エラー、読み込み中、話す(大)、話す(小)です。</p>
+  <div class="two">
+    <div><h3>素体のプリント</h3><ul>
+      <li>表情シートから地の灰色を抜き、線の濃さを透明度に変える。舌と涙は色のまま残す</li>
+      <li>16 マスを、鼻の位置でそろえて切り出す。表情を替えても、鼻が動かない</li>
+      <li>頭の表面へ正面から線を当て、8 mm 浮かせた 0.594 m 四方の板に貼る</li>
+      <li>絵の位置をずらして切り替える。替える前に、まばたきを 0.07 秒はさむ。口が「ω」でない表情では、目だけを閉じる</li></ul></div>
+    <div><h3>バイザーの点</h3><ul>
+      <li>14 mm 間隔、64 × 17 の点。明るさを毎フレーム計算し、シェーダーは点を描くだけ</li>
+      <li>表情シートの点を写した表を持つ。渦、読み込み中の輪、声の波形は、式で動かし続ける</li>
+      <li>表情が変わるときは、輪郭までの距離を 0.34 秒かけて混ぜる。丸い目が、間の形を通ってハートになる</li>
+      <li>点は速くつき、残像を引いて消える。消える速さは、点ごとに少し違う</li></ul></div>
+  </div>
+  <h3>プリントと起伏の合わせ方</h3>
+  <p><span class="w">シートの絵は平らな顔の配置なので、そのまま貼ると立体の鼻、口、目のくぼみからずれます。次の 3 つで重ねました。</span></p>
+  <ol class="steps">
+    <li><b>絵を分けて置き直す</b>つながった形ごとに、鼻と口、目に分ける。鼻と口は、鼻を中心に 1.15 倍。口の線の下端が、立体の段差に重なる。目は 22 mm 上げる。</li>
+    <li><b>くぼみを合わせる</b>立体の目のくぼみを 32 mm 下げ、高さ 1.190 m にする。目の絵の中心とそろう。</li>
+    <li><b>口の面を変える</b>「ω」の段差は、怒る口や驚く口と合わない。段差を平らにした形を、変形(モーフ)として頭と板の両方に入れる。使うのは、ふつう、まばたき、喜ぶ、ウインク以外の 12 種で、約 0.1 秒で切り替わる。</li>
+  </ol>
+<pre><code>段差のある面  +0.0155 * (1-(a/0.124)^2)^0.7 * S(-0.009, 0.016, z - L)
+平らな面      +0.0155 * 0.7 * exp(-(a/0.080)^2) * S(0.920, 1.050, z)
+どちらも      * (1 - S(1.030, 1.095, z))</code></pre>
+  <p>バイザーを付けている間は、いつも段差のある面を使います。</p>
+  <h3>バイザーの目の動き</h3>
+  <ul>
+    <li><b>まばたき</b>: 1.8〜5.4 秒おき。22% の確率で 2 回続ける</li>
+    <li><b>視線</b>: 0.6〜2.8 秒おきに素早く移り、点の並びに合う所で止まる。カーソルがあれば、それを見る</li>
+    <li><b>伸び縮み</b>: 表情が変わる瞬間に、少しふくらんで戻る(ばねの強さ 230、止まりやすさ 13)</li>
+    <li><b>表情ごとの動き</b>: 好きは鼓動、悲しいは小さな震え、眠いはうとうと、困るとエラーは行のずれ</li>
+  </ul>
+</section>
+
+<section id="tail">
+  <h2>尻尾は、4 つの関節がばねで遅れてついてくる</h2>
+  <p><span class="w">付け根と 4 つの節を親子でつなぎ、関節ごとに左右と上下の角度を計算します。自分で揺れる波と、体が動いたときに取り残される分を足します。</span></p>
+  <div class="two">
+    <ul>
+      <li><b>柔らかさ</b>: ばねの強さは根元 74 から先 34、止まりやすさは 9.5 から 5.3。先ほど柔らかく、長く揺れる</li>
+      <li><b>波</b>: 1 節ごとに 0.78 ラジアン遅らせる。根元から先へ波が伝わる</li>
+      <li><b>遅れ</b>: 付け根が回った分の 42%(先の節ほど 10 ポイントずつ減らす)を逆向きに足す。付け根の加速も加える</li>
+      <li><b>限度</b>: 1 関節 0.62 ラジアン(約 36 度)まで</li></ul>
+    <div class="scroll"><table class="n"><thead><tr><th>気分</th><th>左右の幅</th><th>上下の幅</th><th>速さ</th><th>上げ具合</th></tr></thead><tbody>
+      <tr><td>ふつう</td><td>0.20</td><td>0.07</td><td>1.7</td><td>0</td></tr><tr><td>うれしい</td><td>0.34</td><td>0.10</td><td>5.2</td><td>0.16</td></tr><tr><td>警戒</td><td>0.07</td><td>0.05</td><td>2.6</td><td>0.26</td></tr><tr><td>眠い</td><td>0.09</td><td>0.03</td><td>0.9</td><td>−0.06</td></tr></tbody></table></div>
+  </div>
+  <h3>基本の姿勢での関節の位置(Blender の座標)</h3>
+  <p>付け根 (0, 0.232, 0.415)、関節 1 (0, 0.290, 0.415)、2 (−0.026, 0.381, 0.293)、3 (−0.086, 0.460, 0.193)、4 (−0.203, 0.589, 0.161)、先 (−0.320, 0.690, 0.178)</p>
+</section>
+
+<section id="check">
+  <h2>頭と体は、自動の検査に合格している</h2>
+  <div class="two">
+    <div><h3>機械で調べたこと</h3><ul>
+      <li>骨 18 本の名前、親子、回転 0</li><li>体の面に穴がないこと</li><li>決まりの動き 7 つと、ソケットがあること</li><li>頭が幅 0.95、高さ 0.85、奥行 0.80 m、150,000 バイト以内</li></ul>
+      <p>装備は、三角形 5,000 以内を集計で確かめました。装備専用の自動検査は、まだありません。</p></div>
+    <div><h3>わかっている弱点</h3><ul>
+      <li>横から見た耳の後ろの線が、見本より丸くふくらんでいる</li><li>陰は「ω」の面で焼き込んだので、口を平らにした表情にも同じ陰が残る</li><li>素体のプリントは、細い線を見せるために絵が大きく、部品の中で最も重い</li><li>バイザーの表情のうち、読み込み中の輪は、シートの扇形でなく丸い点で描いている</li><li>肩ひもは胸に固定なので、腕を大きく動かすと体からずれる</li><li>見本の横の絵にある、胸の前へ回るひもは作っていない。正面の絵には無く、2 枚の絵が食い違っている</li><li>描画の回数が約 60 回と多い。尻尾を節ごとに分けたことが主な理由</li><li>目と尻尾の動きは three.js のコード。ほかのエンジンでは書き直しが要る</li><li>UV 展開をしていないので、模様や汚れの画像はまだ貼れない</li></ul></div>
+  </div>
+</section>
+
+<section id="ask" class="ask">
+  <h2>メンターに見てほしいところ</h2>
+  <ol>
+    <li>横顔の輪郭は、見本と比べてどこが弱いですか。鼻先から口元、あごへ続く線と、耳の後ろの線を見てください。</li>
+    <li>素体の三角形の流れは、格子から自動で作ったものです。肘、膝、肩の曲がり方は許せる範囲ですか。手で面を張り直すべきですか。</li>
+    <li>装備の情報量は、遠目で見たときに多すぎませんか。残す段と、消す段を教えてください。</li>
+    <li>表情 16 種の切り替わりと、尻尾の動きは、速さと間が自然ですか。</li>
+    <li>表情ごとに口の面を平らにする方法は、一般的ですか。口を開ける形まで、立体で作るべきですか。</li>
+    <li>次に進めるなら、細部の仕上げ、2 体目の動物、材質の画像のどれが先ですか。</li>
+  </ol>
+</section>
+
+<section id="code">
+  <h2>全部の値は、スクリプトにある</h2>
+  <p><span class="w">上の表に載せていない細かい部品の寸法も、すべてここに入っています。リポジトリの直下で、次の順に実行します。</span></p>
+<pre><code>blender -b -P scripts/blender/cyber_cat.py -- build/cyber/glb
+node scripts/print-sheet.mjs assets/source/faces/print.jpg build/cyber/print_sheet.png
+node scripts/decal-face.mjs build/cyber/glb/head_cyber_cat_01.glb demo/public/drafts/cyber/face_print_cat_01.glb build/cyber/print_sheet.png 0.594 -0.0495
+node scripts/cyber-pack.mjs build/cyber/glb demo/public/drafts/cyber demo/public/drafts/cyber/face_print_cat_01.glb
+node scripts/validate.mjs --body demo/public/drafts/cyber/body_cyber_cat_01.glb
+node scripts/validate.mjs demo/public/drafts/cyber/head_cyber_cat_01.glb</code></pre>
+  <div id="files"></div>
+</section>
+
+<script type="module">
+{
+  const $ = (id) => document.getElementById(id);
+  const row = (c) => `<tr>${c.map((x) => `<td>${x}</td>`).join('')}</tr>`;
+  const table = (id, head, rows) => { $(id).innerHTML = `<thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map(row).join('')}</tbody>`; };
+  $('parts').innerHTML = [
+    ['体', '(土台)', '14,014', '136 KB', '骨 18 本、動き 7 つ、ソケット 5 つ'], ['頭', '首', '15,000', '76 KB', '耳、鼻、口元。ソケット 4 つ'], ['顔のプリント', '頭の表面', '2,712', '277 KB', '透明の板 1 枚と、16 種の絵'], ['バイザー', '目の前', '3,668', '49 KB', '枠、画面、光る線'],
+    ['ヘッドセット', '頭頂', '4,892', '42 KB', '耳当て、アンテナ、マイク、帯'], ['バックパック', '背中', '4,960', '43 KB', '噴射口 2 つ、肩ひも'], ['尻尾', '腰', '3,580', '49 KB', '付け根と 4 節'], ['ホログラム', '左手', '2,380', '22 KB', '手首の板、投影機'], ['ブレード', '右手', '1,436', '16 KB', '手首の板、刃'], ['合計', '', '52,642', '710 KB', ''],
+  ].map(row).join('');
+  const f = (a) => a.map((r) => r.map((v) => typeof v === 'number' ? v.toFixed(3) : v));
+  table('skull', ['高さ y', '横の半幅', '前', '後ろ'], [[250,0,0,0],[252.5,34,-28,34],[258,62,-48,60],[268,88,-73,84],[283,114,-99,111],[300,135,-119,132],[320,153,-136,148],[340,167,-147,159],[360,178,-156,167],[380,185,-162,173],[400,189,-165,178],[420,192.5,-166,180],[440,195.5,-166,179.5],[460,197,-165,177],[480,196,-162,172],[500,191.5,-158,165],[520,182,-152,154],[540,167,-143,138],[560,145,-130,115],[576,119,-112,90],[587,88,-86,62],[593,48,-48,32],[595,0,0,0]]);
+  const outer = [[172,200],[194,220],[202,262],[202,305],[196,345],[178,380],[146,358],[112,306],[80,268],[98,239],[130,212],[154,202]], inner = [[176,219],[185,236],[188,268],[187,305],[182,334],[170,352],[146,332],[120,300],[102,280],[116,258],[142,234],[162,219]];
+  table('ear', ['点', '外 x', '外 y', '開口 x', '開口 y'], outer.map((o, i) => [i + 1, ...o, ...inner[i]]));
+  table('trunk', ['胴の高さ', '横半径', '中心 y', '前後半径'], f([[.888,.12,.01,.095],[.866,.176,.008,.126],[.8,.198,0,.16],[.71,.23,-.004,.197],[.6,.264,-.005,.224],[.5,.287,-.003,.243],[.41,.293,0,.24],[.33,.279,.002,.222],[.27,.2,.005,.15],[.236,.1,.01,.08]]));
+  table('leg', ['脚の高さ', '中心 x', '横半径', '中心 y', '前後半径'], f([[.48,.125,.07,0,.09],[.42,.138,.126,0,.168],[.32,.147,.128,.008,.172],[.24,.148,.12,.014,.148],[.15,.15,.105,.024,.124],[.06,.152,.104,.018,.124],[.004,.152,.097,.015,.114]]));
+  $('blobs').innerHTML = [
+    ['腕(3 つを包む)', '0.16, 0, 0.772 → 0.34, 0, 0.777 → 0.50, 0, 0.778', '0.070, 0.085, 0.088 → 0.070, 0.084, 0.084 → 0.050, 0.074, 0.073'], ['手のひら', '0.50, 0, 0.778 → 0.60, 0, 0.782', '0.050, 0.074, 0.070 → 0.060, 0.075, 0.056'],
+    ['指 3 本', '0.60, y, 0.782 → 0.664(中指 0.676), y, 0.776(y = −0.052, 0, 0.052)', '0.050, 0.030, 0.045 → 0.030, 0.029, 0.036'], ['親指', '0.53, −0.045, 0.745 → 0.585, −0.072, 0.722', '0.036 → 0.032'],
+    ['足の指 3 本', '0.152 + d, −0.040, 0.052 → 0.152 + d, −0.108(中央 −0.118), 0.050(d = −0.062, 0, 0.062)', '0.038, 0.060, 0.054 → 0.036, 0.032, 0.048'],
+  ].map(row).join('');
+  table('frame', ['', 'u', 'z', 'u', 'z'], [[0,1.386,0,1.343],[.1055,1.386,.1005,1.343],[.233,1.378,.212,1.34],[.518,1.337,.455,1.318],[.546,1.306,.47,1.296],[.528,1.166,.466,1.188],[.489,1.114,.436,1.143],[.277,1.042,.281,1.078],[.2,1.045,.205,1.082],[.06,1.118,.066,1.143],[0,1.123,0,1.148]].map((r, i) => [i + 1, ...r.map((v) => v.toFixed(3))]));
+  $('frame').tHead.innerHTML = '<tr><th>点</th><th>外 u</th><th>外 z</th><th>内 u</th><th>内 z</th></tr>';
+  $('mats').innerHTML = [
+    ['mat_skin','#f3f2f1',.58,0,0,'体、頭'],['mat_primary','#e0dfde',.66,0,0,'腹'],['mat_outfit_primary','#dfe2e6',.34,0,0,'白い外板'],['mat_outfit_accent','#4c5058',.5,.08,0,'ひも、台、くぼみ'],['mat_outfit_slate','#7b838f',.38,.35,0,'枠、関節'],['mat_outfit_steel','#b3b9c1',.3,.55,0,'ねじ、噴射口、留め金'],
+    ['mat_visor_screen','#0b1220',.24,0,'目の式','バイザーの画面'],['mat_emissive','#58d3e2',.35,0,.8,'光る線'],['mat_emissive_edge','#8ff1f8',.3,0,.55,'刃'],['mat_emissive_tube','#4fb9c9',.22,0,.28,'光る管'],['mat_emissive_amber','#ffb84a',.4,0,.9,'バイザーとマイクの橙色'],['mat_emissive_holo','#7feaf5',.4,0,.35,'ホログラム。不透明度 26%'],
+  ].map(([n, c, ...r]) => row([`<code>${n}</code>`, `<span class="sw" style="background:${c}"></span>${c}`, ...r])).join('');
+  table('bones', ['骨', 'x', 'y', 'z'], [['hips',0,.284,0],['spine',0,.4183,0],['chest',0,.6808,0],['head',0,.869,0],['UpperArm(左右)',.1484,.7747,0],['LowerArm',.3175,.7747,-.0097],['Hand',.4992,.7747,0],['UpperLeg',.1197,.3635,0],['LowerLeg',.1197,.2046,.0055],['Foot',.1197,.1017,-.013],['Toes',.1197,.0182,.0675]].map(([n, ...p]) => [n, ...p.map((v) => v.toFixed(4))]));
+  table('sockets', ['ソケット', 'x', 'y', 'z'], [['head',0,.869,0],['head_top',0,1.4567,0],['face',0,.869,0],['face_eyes',0,1.1427,.37],['face_mouth',0,1.0527,.37],['back',0,.6808,-.217],['tail',0,.31,-.14],['hand_L',.5622,.7747,.007],['hand_R',-.5622,.7747,.007]].map(([n, ...p]) => [n, ...p.map((v) => v.toFixed(4))]));
+  for (const cells of document.querySelectorAll('.stack')) { const h = [...cells.tHead.rows[0].cells].map((c) => c.textContent); for (const r of cells.tBodies[0].rows) [...r.cells].forEach((c, i) => { c.dataset.l = h[i]; }); }
+  for (const [file, name] of [['cyber_cat.txt', '形を作るスクリプト(Blender の Python)'], ['visor-faces.js', 'バイザーの表情 16 種の点の表'], ['visor-eyes.js', 'バイザーの動き(three.js)'], ['print-face.js', '素体のプリントの切り替え(three.js)'], ['tail-motion.js', '尻尾の動き(three.js)'], ['viewer.js', '表示(three.js)']]) {
+    const d = document.createElement('details');
+    d.innerHTML = '<summary></summary><button type="button">写す</button><pre><code>読み込んでいます</code></pre>';
+    d.querySelector('summary').textContent = name;
+    const code = d.querySelector('code'), b = d.querySelector('button');
+    d.addEventListener('toggle', async () => { if (d.open && !d.done) { d.done = true; try { code.textContent = await (await fetch(file)).text(); } catch { code.textContent = '読み込めませんでした'; } } });
+    b.onclick = () => navigator.clipboard.writeText(code.textContent).then(() => { b.textContent = '写しました'; }, () => { b.textContent = '写せませんでした'; });
+    $('files').append(d);
+  }
+}
+</script>
+<script type="module">
+const $ = (id) => document.getElementById(id);
+try {
+  const { createViewer, FACES, GEAR, MOTIONS } = await import('./viewer.js');
+  const v = await createViewer($('stage'), 'models.json');
+  $('wait').remove();
+  const add = (box, text, on, click) => {
+    const b = Object.assign(document.createElement('button'), { type: 'button', textContent: text });
+    b.setAttribute('aria-pressed', on);
+    b.onclick = () => click(b);
+    $(box).append(b);
+    return b;
+  };
+  const toggle = (box, text, on, set) => add(box, text, on, (b) => { const x = b.getAttribute('aria-pressed') !== 'true'; b.setAttribute('aria-pressed', x); set(x); });
+  const moves = MOTIONS.map(([id, text]) => add('motion', text, id === 'idle', (b) => { moves.forEach((m) => m.setAttribute('aria-pressed', m === b)); v.play(id); }));
+  const NAMES = ['ふつう', 'まばたき', '喜ぶ', '怒る', '悲しい', '驚く', 'ウインク', '眠い', '得意げ', '困る', '好き', '目が回る', 'エラー', '読み込み中', '話す(大)', '話す(小)'];
+  const auto = add('face', '動きに合わせる', true, () => v.express(v.mood, false));
+  const faces = FACES.map((id, i) => add('face', NAMES[i], false, () => v.express(id)));
+  v.onface = (id) => { auto.setAttribute('aria-pressed', !v.fixed); faces.forEach((b, i) => b.setAttribute('aria-pressed', v.fixed && FACES[i] === id)); };
+  toggle('look', '分解する', false, (x) => { v.apart = x; if (x) moves.at(-1).click(); });
+  toggle('look', '面の線', false, (x) => v.wire(x));
+  toggle('look', '骨', false, (x) => v.bones(x));
+  toggle('look', '止める', false, (x) => { v.paused = x; });
+  const turn = (text, a) => add('look', text, false, () => { const r = 4.9; v.camera.position.set(Math.sin(a) * r, 1.2, Math.cos(a) * r); });
+  turn('正面', 0); turn('横', Math.PI / 2); turn('背中', Math.PI);
+  GEAR.forEach(([, , text], i) => toggle('gear', text, true, (x) => v.show(i, x)));
+  add('gear', '全部外す', false, () => [...$('gear').children].slice(0, GEAR.length).forEach((b) => { if (b.getAttribute('aria-pressed') === 'true') b.click(); }));
+  if (matchMedia('(prefers-reduced-motion: reduce)').matches) $('look').children[3].click();
+  window.viewer = v;
+} catch (e) {
+  $('wait').textContent = '3D を表示できませんでした。下の画像と説明は読めます。';
+  console.error(e);
+}
+</script>
+</body>
+</html>
