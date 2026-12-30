@@ -9,7 +9,7 @@
 | 部品 | 付ける場所 | 三角形 | 容量 | 中身 |
 |---|---|---|---|---|
 | 体 | (土台) | 14,014 | 136 KB | 骨 18 本、動き 7 つ、ソケット 5 つ |
-| 頭 | 首 | 15,000 | 76 KB | 耳、鼻、口元。ソケット 4 つ |
+| 頭 | 首 | 15,568 | 82 KB | 耳、鼻、口元。ソケット 4 つ |
 | 顔のプリント | 頭の表面 | 2,712 | 277 KB | 透明の板 1 枚と、16 種の絵 |
 | バイザー | 目の前 | 3,668 | 49 KB | 枠、画面、光る線 |
 | ヘッドセット | 頭頂 | 4,892 | 42 KB | 耳当て、アンテナ、マイク、帯 |
@@ -17,7 +17,7 @@
 | 尻尾 | 腰 | 3,580 | 49 KB | 付け根と 4 節 |
 | ホログラム | 左手 | 2,380 | 22 KB | 手首の板、投影機 |
 | ブレード | 右手 | 1,436 | 16 KB | 手首の板、刃 |
-| 合計 |  | 52,642 | 710 KB |  |
+| 合計 |  | 53,210 | 718 KB |  |
 
 ### 工程
 
@@ -71,12 +71,12 @@
 | 460 | 197 | -165 | 177 |
 | 480 | 196 | -162 | 172 |
 | 500 | 191.5 | -158 | 165 |
-| 520 | 182 | -152 | 154 |
-| 540 | 167 | -143 | 138 |
-| 560 | 145 | -130 | 115 |
-| 576 | 119 | -112 | 90 |
-| 587 | 88 | -86 | 62 |
-| 593 | 48 | -48 | 32 |
+| 520 | 182 | -156 | 154 |
+| 540 | 167 | -154 | 138 |
+| 560 | 145 | -145 | 115 |
+| 576 | 119 | -130 | 90 |
+| 587 | 88 | -107 | 62 |
+| 593 | 48 | -64 | 32 |
 | 595 | 0 | 0 | 0 |
 
 ### 口元と鼻
@@ -112,7 +112,7 @@
 
 ### 耳の縁
 
-外側の線と開口の線を、同じ 12 点で引きます(正面の px。x は顔の中心から)。2 本を、向き (0.52, −0.854, 0.02) の傾いた面に置き、外側は 228 mm、内側は 125 mm 後ろへ膨らませて殻にします。
+外側の線と開口の線を、同じ 12 点で引きます(正面の px。x は顔の中心から)。2 本を、向き (0.52, −0.854, 0.02) の傾いた面に置き、外側は 245 mm、内側は 125 mm 後ろへ膨らませて殻にします。外側は、膨らみの式 sin(a) を 1.3 乗し、縁の近くを薄くして、付け根へ反る線にします。開口の内側だけは、線に沿って面を切り、mat_primary に分けます。
 
 | 点 | 外 x | 外 y | 開口 x | 開口 y |
 |---|---|---|---|---|
@@ -235,7 +235,7 @@ y = -0.412 * k * cos(u / 0.415)
 | 名前 | 色 | 粗さ | 金属 | 発光 | 使う場所 |
 |---|---|---|---|---|---|
 | `mat_skin` | #f3f2f1 | 0.58 | 0 | 0 | 体、頭 |
-| `mat_primary` | #e0dfde | 0.66 | 0 | 0 | 腹 |
+| `mat_primary` | #e0dfde | 0.66 | 0 | 0 | 腹、耳の内側 |
 | `mat_outfit_primary` | #dfe2e6 | 0.34 | 0 | 0 | 白い外板 |
 | `mat_outfit_accent` | #4c5058 | 0.5 | 0.08 | 0 | ひも、台、くぼみ |
 | `mat_outfit_slate` | #7b838f | 0.38 | 0.35 | 0 | 枠、関節 |
@@ -247,6 +247,8 @@ y = -0.412 * k * cos(u / 0.415)
 | `mat_emissive_tube` | #4fb9c9 | 0.22 | 0 | 0.28 | 光る管 |
 | `mat_emissive_amber` | #ffb84a | 0.4 | 0 | 0.9 | バイザーとマイクの橙色 |
 | `mat_emissive_holo` | #7feaf5 | 0.4 | 0 | 0.35 | ホログラム。不透明度 26% |
+
+ファイルの中の材質は、色替えのために名前で分けたままにします。表示するときに、部品ごとに 1 つの面へまとめ、色、粗さ、金属、発光を頂点に持たせます。描画は 60 回から 13 回に減り、三角形の数は変わりません。画面、顔のプリント、ホログラムはまとめません。
 
 表示側は、部屋の映り込みの明るさ 0.54、主な光 0.8(左上の前)、後ろの光 1.05(右の奥)です。頬と首に落ちる水色は、強さ 0.05、届く距離 0.6 m の点光源 3 つで作っています。
 
@@ -308,7 +310,7 @@ T ポーズですべての骨の回転を 0 にそろえています。そのた
 - 表情シートから地の灰色を抜き、線の濃さを透明度に変える。舌と涙は色のまま残す
 - 16 マスを、鼻の位置でそろえて切り出す。表情を替えても、鼻が動かない
 - 頭の表面へ正面から線を当て、8 mm 浮かせた 0.594 m 四方の板に貼る
-- 絵の位置をずらして切り替える。替える前に、まばたきを 0.07 秒はさむ。口が「ω」でない表情では、目だけを閉じる
+- 絵の位置をずらして切り替える。替える前に、まばたきを 0.1 秒はさみ、口の面は 1 秒あたり 18 の速さで目標へ近づける。口が「ω」でない表情では、目だけを閉じる
 
 ### バイザーの点
 
@@ -373,24 +375,33 @@ T ポーズですべての骨の回転を 0 にそろえています。そのた
 
 ### わかっている弱点
 
-- 横から見た耳の後ろの線が、見本より丸くふくらんでいる
+- 耳の先が、見本より約 5 px(1 cm)低い。頭の高さの上限 0.85 m に合わせたため
 - 陰は「ω」の面で焼き込んだので、口を平らにした表情にも同じ陰が残る
 - 素体のプリントは、細い線を見せるために絵が大きく、部品の中で最も重い
 - バイザーの表情のうち、読み込み中の輪は、シートの扇形でなく丸い点で描いている
 - 肩ひもは胸に固定なので、腕を大きく動かすと体からずれる
 - 見本の横の絵にある、胸の前へ回るひもは作っていない。正面の絵には無く、2 枚の絵が食い違っている
-- 描画の回数が約 60 回と多い。尻尾を節ごとに分けたことが主な理由
 - 目と尻尾の動きは three.js のコード。ほかのエンジンでは書き直しが要る
 - UV 展開をしていないので、模様や汚れの画像はまだ貼れない
 
-## メンターに見てほしいところ
+## メンターの回答と対応
 
-1. 横顔の輪郭は、見本と比べてどこが弱いですか。鼻先から口元、あごへ続く線と、耳の後ろの線を見てください。
-2. 素体の三角形の流れは、格子から自動で作ったものです。肘、膝、肩の曲がり方は許せる範囲ですか。手で面を張り直すべきですか。
-3. 装備の情報量は、遠目で見たときに多すぎませんか。残す段と、消す段を教えてください。
-4. 表情 16 種の切り替わりと、尻尾の動きは、速さと間が自然ですか。
-5. 表情ごとに口の面を平らにする方法は、一般的ですか。口を開ける形まで、立体で作るべきですか。
-6. 次に進めるなら、細部の仕上げ、2 体目の動物、材質の画像のどれが先ですか。
+| 項目 | 対応 |
+|---|---|
+| 耳の後ろの線 | 膨らみの式を 1.3 乗し、耳全体を 15 mm 後ろへ動かした。先端を除き、前の線は見本と 3 px 以内、後ろの線は 11 px 以内 |
+| 口元からあご | 見本の横顔に、くぼみは無かった。代わりに、あごが最大 21 px(45 mm)引っ込んでいたので前へ出し、見本と 3 px 以内にした |
+| 面の張り直し | しない。自動で作った面のまま使う |
+| 遠目の細部 | 残す。4 つの大きさで隣の角度との差を測ると、大きく変わる点は 120 px で 0.53%、1000 px で 1.11% と、小さいほうが少なかった |
+| 表情の切り替わり | まばたきを 0.07 秒から 0.1 秒に、口の面の速さを 30 から 18 にした |
+| 口の作り方 | 今の方法を続ける。口の開く立体は作らない |
+| 描画の回数 | 読み込んだあとに面をまとめ、60 回から 13 回に減らした |
+| 材質の名前 | 仕様書と部品は mat_skin と mat_primary でそろっていた。抜けていた耳の内側を mat_primary に分けた |
+| モデルの配り方 | このページは JSON 1 つのまま。圧縮して送ると、GLB のままとの差は約 8%。本番の配り方は、部品を登録するときに決める |
+
+## 次に見てほしいところ
+
+1. ほかの動物を作るとき、耳とマズルのどちらの形が違う動物から始めるのがよいですか。候補はウサギ、キツネ、イヌです。
+2. 耳の先を見本の高さまで伸ばすなら、頭の高さの上限 0.85 m を上げてよいですか。
 
 ## 全部の値は、スクリプトにある
 
@@ -671,8 +682,8 @@ octo = lambda w, h, c: [(-w + c, -h), (w - c, -h), (w, -h + c), (w, h - c), (w -
 
 # 装備なしの三面図で測った頭の輪郭(px)。(高さ y, 横の半幅, 正面への出, 後ろへの出)。口元の出は含めない
 SKULL = [(250, 0, 0, 0), (252.5, 34, -28, 34), (258, 62, -48, 60), (268, 88, -73, 84), (283, 114, -99, 111), (300, 135, -119, 132), (320, 153, -136, 148), (340, 167, -147, 159), (360, 178, -156, 167),
-         (380, 185, -162, 173), (400, 189, -165, 178), (420, 192.5, -166, 180), (440, 195.5, -166, 179.5), (460, 197, -165, 177), (480, 196, -162, 172), (500, 191.5, -158, 165), (520, 182, -152, 154),
-         (540, 167, -143, 138), (560, 145, -130, 115), (576, 119, -112, 90), (587, 88, -86, 62), (593, 48, -48, 32), (595, 0, 0, 0)]
+         (380, 185, -162, 173), (400, 189, -165, 178), (420, 192.5, -166, 180), (440, 195.5, -166, 179.5), (460, 197, -165, 177), (480, 196, -162, 172), (500, 191.5, -158, 165), (520, 182, -156, 154),
+         (540, 167, -154, 138), (560, 145, -145, 115), (576, 119, -130, 90), (587, 88, -107, 62), (593, 48, -64, 32), (595, 0, 0, 0)]
 PX = 1 / 467
 high = lambda y: (997 - y) * PX  # 高さの px を m に直す
 
@@ -745,6 +756,7 @@ def relief(x, z, flat=0):
 EAR_OUT = [(172, 200), (194, 220), (202, 262), (202, 305), (196, 345), (178, 380), (146, 358), (112, 306), (80, 268), (98, 239), (130, 212), (154, 202)]
 EAR_IN = [(176, 219), (185, 236), (188, 268), (187, 305), (182, 334), (170, 352), (146, 332), (120, 300), (102, 280), (116, 258), (142, 234), (162, 219)]
 EAR_N = V((.52, -.854, .02)).normalized()  # 開口の向き
+EAR_Y = -.069  # 開口の面の前後の位置
 
 
 def ear(bm, s):
@@ -753,21 +765,21 @@ def ear(bm, s):
         out = []
         for x, y in pts:
             x, z = x * PX, high(y)
-            y = -.084 + (EAR_N.x * (x - .225) + EAR_N.z * (z - 1.53)) / -EAR_N.y
+            y = EAR_Y + (EAR_N.x * (x - .225) + EAR_N.z * (z - 1.53)) / -EAR_N.y
             y += .010 * (1 - step(.17, .27, x))  # 内側の端は、頭へ沈めてつなぐ
             out.append(V((x, y, z)) + EAR_N * lift)
         return curve(out, 5, True)
 
-    def bowl(loop, deep, low, steps):
+    def bowl(loop, deep, low, steps, bend=1):  # bend を上げると、縁の近くは薄く、付け根へ向けて反る
         c = sum(loop, V()) / len(loop)
         q = -EAR_N * deep + V((0, 0, -low))
         for k in range(1, steps + 1):
             a = math.pi / 2 * k / steps
-            yield [c + (p - c) * math.cos(a) + q * math.sin(a) for p in loop] if k < steps else [c + q]
+            yield [c + (p - c) * math.cos(a) + q * math.sin(a) ** bend for p in loop] if k < steps else [c + q]
 
     outer, inner = rim(EAR_OUT), rim(EAR_IN)
     mid = [(a + b) / 2 + EAR_N * .003 for a, b in zip(outer, inner)]
-    rows = list(bowl(outer, .228, .070, 9))[::-1] + [outer, mid, inner] + list(bowl(inner, .125, .030, 9))
+    rows = list(bowl(outer, .245, .115, 9, 1.3))[::-1] + [outer, mid, inner] + list(bowl(inner, .125, .030, 9))
     made = [[bm.verts.new((p.x * s, p.y, p.z)) for p in r] for r in rows]
     n = len(outer)
     for a, b in zip(made, made[1:]):
@@ -775,6 +787,44 @@ def ear(bm, s):
             j = (i + 1) % n
             f = [a[0], b[j], b[i]] if len(a) == 1 else [a[i], a[j], b[0]] if len(b) == 1 else [a[i], a[j], b[j], b[i]]
             bm.faces.new(f if s > 0 else f[::-1])
+
+
+def ear_inner(o):
+    """耳の内側を、腹と同じ材質(mat_primary)に分ける。開口の線に沿って面を切り、境目をまっすぐにする。"""
+    o.data.materials.append(mat("belly"))
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    for s in (-1, 1):
+        n = V((EAR_N.x * s, EAR_N.y, EAR_N.z))
+        a = V((-n.y * s, n.x * s, 0)).normalized()
+        b = n.cross(a)
+        loop = []
+        for q in curve([V((x * PX, 0, high(y))) for x, y in EAR_IN], 2, True):
+            q = V((q.x * s, EAR_Y + (EAR_N.x * (q.x - .225) + EAR_N.z * (q.z - 1.53)) / -EAR_N.y, q.z))
+            loop.append(q)
+        c = sum(loop, V()) / len(loop)
+        flat = [V(((q - c).dot(a), (q - c).dot(b))) * .97 for q in loop]
+        see = lambda f: f.normal.dot(n) > .02 and -.150 < (f.calc_center_median() - c).dot(n) < .012
+        near = lambda f: V(((f.calc_center_median() - c).dot(a), (f.calc_center_median() - c).dot(b)))
+        for u, v in zip(flat, flat[1:] + flat[:1]):  # 線の近くの面だけを切る
+            m, r = (u + v) / 2, (v - u).length / 2 + .006
+            faces = [f for f in bm.faces if see(f) and (near(f) - m).length < r]
+            d = v - u
+            geom = list({e for f in faces for e in f.edges}) + faces + list({w for f in faces for w in f.verts})
+            if faces:
+                bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=c + a * u.x + b * u.y, plane_no=(a * d.y - b * d.x).normalized())
+        bm.normal_update()
+        for f in bm.faces:
+            if see(f) and skull_in(f.calc_center_median()) > 1.008:  # 頭の丸みは、体の色のまま
+                p, inside = near(f), False
+                for u, v in zip(flat, flat[1:] + flat[:1]):
+                    if (u.y > p.y) != (v.y > p.y) and p.x < (v.x - u.x) * (p.y - u.y) / (v.y - u.y) + u.x:
+                        inside = not inside
+                if inside:
+                    f.material_index = 1
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(o.data)
+    bm.free()
 
 
 def head():
@@ -1484,6 +1534,7 @@ def shift(o, by):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 os.makedirs(OUT, exist_ok=True)
 skull = head()
+ear_inner(skull)
 # 口の段差を平らにする変形。プリントの口が「ω」でない表情で使う
 skull.shape_key_add(name="Basis")
 flat = skull.shape_key_add(name="mouth_flat")
@@ -1950,12 +2001,12 @@ export class PrintFace {
   setMood(name) {
     if (name === this.mood) return;
     this.mood = name;
-    this.blink(0.07);
+    this.blink(0.1);
   }
 
   update(dt, time) {
     const goal = this.on && !OMEGA.includes(this.shown) ? 1 : 0;
-    this.flat += (goal - this.flat) * Math.min(1, dt * 30);
+    this.flat += (goal - this.flat) * Math.min(1, dt * 18);
     for (const [o, i] of this.molds) o.morphTargetInfluences[i] = this.flat;
     if (this.hold > 0) {
       if ((this.hold -= dt) <= 0) this.show(this.mood);
@@ -1967,7 +2018,7 @@ export class PrintFace {
     }
     if (['idle', 'surprised', 'sad', 'angry'].includes(this.mood) && (this.next -= dt) < 0) {
       this.next = 1.8 + Math.random() * 3.4;
-      this.blink(0.09);
+      this.blink(0.1);
     }
   }
 }
@@ -2053,6 +2104,86 @@ export class TailMotion {
 const e2 = new THREE.Euler(0, 0, 0, 'YXZ');
 ```
 
+### 面を 1 つにまとめる
+
+`demo/cyber/merge.js`
+
+```js
+// 描画の回数を減らすために、1 つの部品の中の面を、読み込んだあとで 1 つにまとめる。
+// 色、粗さ、金属、発光は頂点に持たせるので、見た目は変わらない。GLB は mat_* で分かれたままなので、名前で色を替える決まりも変わらない。
+import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+
+const KEEP = /^mat_(visor_screen|face_decal|emissive_holo)$/; // 式で動く画面、絵、透ける面は、まとめない
+
+/** 圧縮で整数になった値を、小数に戻す */
+const floats = (a, size) => {
+  const out = new Float32Array(a.count * size);
+  for (let i = 0; i < a.count; i++) for (let c = 0; c < size; c++) out[i * size + c] = a.getComponent(i, c);
+  return new THREE.BufferAttribute(out, size);
+};
+const fill = (count, values) => new THREE.BufferAttribute(Float32Array.from({ length: count * values.length }, (_, i) => values[i % values.length]), values.length);
+
+/** すべての部品で同じ材質を使う。粗さと金属と発光は、頂点から読む */
+export function sharedMaterial() {
+  const m = new THREE.MeshStandardMaterial({ name: 'mat_merged', vertexColors: true, roughness: 1, metalness: 1 });
+  m.onBeforeCompile = (s) => {
+    s.vertexShader = `attribute vec2 finish;\nattribute vec3 glow;\nvarying vec2 vFinish;\nvarying vec3 vGlow;\n${s.vertexShader}`
+      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;\nvGlow = glow;');
+    s.fragmentShader = `varying vec2 vFinish;\nvarying vec3 vGlow;\n${s.fragmentShader}`
+      .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.x;')
+      .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;')
+      .replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += vGlow;');
+  };
+  return m;
+}
+
+/** root の中の面を 1 つにまとめる。節が動く部品(尻尾)は、節を骨として扱う */
+export function mergePart(root, material) {
+  root.updateMatrixWorld(true);
+  const meshes = [];
+  root.traverse((o) => { if (o.isMesh && !KEEP.test(o.material.name) && !o.geometry.morphAttributes.position) meshes.push(o); });
+  if (meshes.length < 2) return;
+  const own = meshes[0].isSkinnedMesh ? meshes[0] : null; // 体。もとの骨をそのまま使う
+  const nodes = own ? [] : [...new Set(meshes.map((m) => m.parent))];
+  const inverse = root.matrixWorld.clone().invert();
+  const parts = meshes.map((mesh) => {
+    const from = mesh.geometry, to = new THREE.BufferGeometry(), n = from.attributes.position.count, m = mesh.material;
+    to.setAttribute('position', floats(from.attributes.position, 3));
+    to.setAttribute('normal', floats(from.attributes.normal, 3));
+    if (own) to.applyMatrix4(own.skeleton.boneInverses[0].clone().multiply(own.bindMatrix).invert().multiply(mesh.skeleton.boneInverses[0]).multiply(mesh.bindMatrix)); // 圧縮で面ごとに違う縮尺を、そろえる
+    else to.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld));
+    const color = from.attributes.color ? floats(from.attributes.color, 3) : fill(n, [1, 1, 1]), base = m.color.toArray();
+    for (let i = 0; i < color.array.length; i++) color.array[i] *= base[i % 3];
+    to.setAttribute('color', color);
+    to.setAttribute('finish', fill(n, [m.roughness, m.metalness]));
+    to.setAttribute('glow', fill(n, m.emissive.toArray().map((v) => v * m.emissiveIntensity)));
+    if (own || nodes.length > 1) {
+      to.setAttribute('skinIndex', own ? new THREE.BufferAttribute(Uint16Array.from(floats(from.attributes.skinIndex, 4).array), 4) : new THREE.BufferAttribute(Uint16Array.from(fill(n, [nodes.indexOf(mesh.parent), 0, 0, 0]).array), 4));
+      to.setAttribute('skinWeight', own ? floats(from.attributes.skinWeight, 4) : fill(n, [1, 0, 0, 0]));
+    }
+    to.setIndex([...from.index.array]);
+    return to;
+  });
+  const skinned = own || nodes.length > 1;
+  const made = new (skinned ? THREE.SkinnedMesh : THREE.Mesh)(mergeGeometries(parts), material);
+  made.name = `${root.name || 'part'}_merged`;
+  made.frustumCulled = false;
+  if (own) {
+    made.position.copy(own.position); made.quaternion.copy(own.quaternion); made.scale.copy(own.scale);
+    own.parent.add(made);
+    made.bind(own.skeleton, own.bindMatrix);
+  } else {
+    root.add(made);
+    if (skinned) {
+      made.updateMatrixWorld(true);
+      made.bind(new THREE.Skeleton(nodes), made.matrixWorld);
+    }
+  }
+  meshes.forEach((m) => m.removeFromParent());
+}
+```
+
 ### 表示
 
 `demo/cyber/viewer.js`
@@ -2064,6 +2195,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergePart, sharedMaterial } from './merge.js';
 import { PrintFace } from './print-face.js';
 import { TailMotion } from './tail-motion.js';
 import { FACES, VisorEyes } from './visor-eyes.js';
@@ -2104,6 +2236,8 @@ export async function createViewer(box, modelsUrl) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const load = (id) => loader.parseAsync(Uint8Array.from(atob(data[id]), (c) => c.charCodeAt(0)).buffer, '');
   const [body, head, print, ...gear] = await Promise.all(['body_cyber_cat_01', 'head_cyber_cat_01', 'face_print_cat_01', ...GEAR.map(([id]) => id)].map(load));
+  const coat = sharedMaterial();
+  for (const part of [body, ...gear]) mergePart(part.scene, coat); // 60 回だった描画が 13 回になる
   const pal = body.scene;
   scene.add(pal);
   pal.getObjectByName('socket_head').add(head.scene);

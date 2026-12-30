@@ -4,6 +4,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
+import { mergePart, sharedMaterial } from './merge.js';
 import { PrintFace } from './print-face.js';
 import { TailMotion } from './tail-motion.js';
 import { FACES, VisorEyes } from './visor-eyes.js';
@@ -44,6 +45,8 @@ export async function createViewer(box, modelsUrl) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const load = (id) => loader.parseAsync(Uint8Array.from(atob(data[id]), (c) => c.charCodeAt(0)).buffer, '');
   const [body, head, print, ...gear] = await Promise.all(['body_cyber_cat_01', 'head_cyber_cat_01', 'face_print_cat_01', ...GEAR.map(([id]) => id)].map(load));
+  const coat = sharedMaterial();
+  for (const part of [body, ...gear]) mergePart(part.scene, coat); // 60 回だった描画が 13 回になる
   const pal = body.scene;
   scene.add(pal);
   pal.getObjectByName('socket_head').add(head.scene);

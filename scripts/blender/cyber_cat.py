@@ -257,8 +257,8 @@ octo = lambda w, h, c: [(-w + c, -h), (w - c, -h), (w, -h + c), (w, h - c), (w -
 
 # 装備なしの三面図で測った頭の輪郭(px)。(高さ y, 横の半幅, 正面への出, 後ろへの出)。口元の出は含めない
 SKULL = [(250, 0, 0, 0), (252.5, 34, -28, 34), (258, 62, -48, 60), (268, 88, -73, 84), (283, 114, -99, 111), (300, 135, -119, 132), (320, 153, -136, 148), (340, 167, -147, 159), (360, 178, -156, 167),
-         (380, 185, -162, 173), (400, 189, -165, 178), (420, 192.5, -166, 180), (440, 195.5, -166, 179.5), (460, 197, -165, 177), (480, 196, -162, 172), (500, 191.5, -158, 165), (520, 182, -152, 154),
-         (540, 167, -143, 138), (560, 145, -130, 115), (576, 119, -112, 90), (587, 88, -86, 62), (593, 48, -48, 32), (595, 0, 0, 0)]
+         (380, 185, -162, 173), (400, 189, -165, 178), (420, 192.5, -166, 180), (440, 195.5, -166, 179.5), (460, 197, -165, 177), (480, 196, -162, 172), (500, 191.5, -158, 165), (520, 182, -156, 154),
+         (540, 167, -154, 138), (560, 145, -145, 115), (576, 119, -130, 90), (587, 88, -107, 62), (593, 48, -64, 32), (595, 0, 0, 0)]
 PX = 1 / 467
 high = lambda y: (997 - y) * PX  # 高さの px を m に直す
 
@@ -331,6 +331,7 @@ def relief(x, z, flat=0):
 EAR_OUT = [(172, 200), (194, 220), (202, 262), (202, 305), (196, 345), (178, 380), (146, 358), (112, 306), (80, 268), (98, 239), (130, 212), (154, 202)]
 EAR_IN = [(176, 219), (185, 236), (188, 268), (187, 305), (182, 334), (170, 352), (146, 332), (120, 300), (102, 280), (116, 258), (142, 234), (162, 219)]
 EAR_N = V((.52, -.854, .02)).normalized()  # 開口の向き
+EAR_Y = -.069  # 開口の面の前後の位置
 
 
 def ear(bm, s):
@@ -339,21 +340,21 @@ def ear(bm, s):
         out = []
         for x, y in pts:
             x, z = x * PX, high(y)
-            y = -.084 + (EAR_N.x * (x - .225) + EAR_N.z * (z - 1.53)) / -EAR_N.y
+            y = EAR_Y + (EAR_N.x * (x - .225) + EAR_N.z * (z - 1.53)) / -EAR_N.y
             y += .010 * (1 - step(.17, .27, x))  # 内側の端は、頭へ沈めてつなぐ
             out.append(V((x, y, z)) + EAR_N * lift)
         return curve(out, 5, True)
 
-    def bowl(loop, deep, low, steps):
+    def bowl(loop, deep, low, steps, bend=1):  # bend を上げると、縁の近くは薄く、付け根へ向けて反る
         c = sum(loop, V()) / len(loop)
         q = -EAR_N * deep + V((0, 0, -low))
         for k in range(1, steps + 1):
             a = math.pi / 2 * k / steps
-            yield [c + (p - c) * math.cos(a) + q * math.sin(a) for p in loop] if k < steps else [c + q]
+            yield [c + (p - c) * math.cos(a) + q * math.sin(a) ** bend for p in loop] if k < steps else [c + q]
 
     outer, inner = rim(EAR_OUT), rim(EAR_IN)
     mid = [(a + b) / 2 + EAR_N * .003 for a, b in zip(outer, inner)]
-    rows = list(bowl(outer, .228, .070, 9))[::-1] + [outer, mid, inner] + list(bowl(inner, .125, .030, 9))
+    rows = list(bowl(outer, .245, .115, 9, 1.3))[::-1] + [outer, mid, inner] + list(bowl(inner, .125, .030, 9))
     made = [[bm.verts.new((p.x * s, p.y, p.z)) for p in r] for r in rows]
     n = len(outer)
     for a, b in zip(made, made[1:]):
@@ -361,6 +362,44 @@ def ear(bm, s):
             j = (i + 1) % n
             f = [a[0], b[j], b[i]] if len(a) == 1 else [a[i], a[j], b[0]] if len(b) == 1 else [a[i], a[j], b[j], b[i]]
             bm.faces.new(f if s > 0 else f[::-1])
+
+
+def ear_inner(o):
+    """耳の内側を、腹と同じ材質(mat_primary)に分ける。開口の線に沿って面を切り、境目をまっすぐにする。"""
+    o.data.materials.append(mat("belly"))
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    for s in (-1, 1):
+        n = V((EAR_N.x * s, EAR_N.y, EAR_N.z))
+        a = V((-n.y * s, n.x * s, 0)).normalized()
+        b = n.cross(a)
+        loop = []
+        for q in curve([V((x * PX, 0, high(y))) for x, y in EAR_IN], 2, True):
+            q = V((q.x * s, EAR_Y + (EAR_N.x * (q.x - .225) + EAR_N.z * (q.z - 1.53)) / -EAR_N.y, q.z))
+            loop.append(q)
+        c = sum(loop, V()) / len(loop)
+        flat = [V(((q - c).dot(a), (q - c).dot(b))) * .97 for q in loop]
+        see = lambda f: f.normal.dot(n) > .02 and -.150 < (f.calc_center_median() - c).dot(n) < .012
+        near = lambda f: V(((f.calc_center_median() - c).dot(a), (f.calc_center_median() - c).dot(b)))
+        for u, v in zip(flat, flat[1:] + flat[:1]):  # 線の近くの面だけを切る
+            m, r = (u + v) / 2, (v - u).length / 2 + .006
+            faces = [f for f in bm.faces if see(f) and (near(f) - m).length < r]
+            d = v - u
+            geom = list({e for f in faces for e in f.edges}) + faces + list({w for f in faces for w in f.verts})
+            if faces:
+                bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=c + a * u.x + b * u.y, plane_no=(a * d.y - b * d.x).normalized())
+        bm.normal_update()
+        for f in bm.faces:
+            if see(f) and skull_in(f.calc_center_median()) > 1.008:  # 頭の丸みは、体の色のまま
+                p, inside = near(f), False
+                for u, v in zip(flat, flat[1:] + flat[:1]):
+                    if (u.y > p.y) != (v.y > p.y) and p.x < (v.x - u.x) * (p.y - u.y) / (v.y - u.y) + u.x:
+                        inside = not inside
+                if inside:
+                    f.material_index = 1
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(o.data)
+    bm.free()
 
 
 def head():
@@ -1070,6 +1109,7 @@ def shift(o, by):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 os.makedirs(OUT, exist_ok=True)
 skull = head()
+ear_inner(skull)
 # 口の段差を平らにする変形。プリントの口が「ω」でない表情で使う
 skull.shape_key_add(name="Basis")
 flat = skull.shape_key_add(name="mouth_flat")
