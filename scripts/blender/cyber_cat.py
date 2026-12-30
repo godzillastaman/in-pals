@@ -33,6 +33,7 @@ def srgb(h):
 PAINT = {  # 名前, 色, 粗さ, 発光, 金属, 不透明度
     "skin": ("mat_skin", "#f3f2f1", 0.58, 0, 0, 1),
     "belly": ("mat_primary", "#e0dfde", 0.66, 0, 0, 1),
+    "nose": ("mat_nose", "#1c1b1c", 0.36, 0, 0, 1),
     "shell": ("mat_outfit_primary", "#dfe2e6", 0.34, 0, 0.0, 1),
     "dark": ("mat_outfit_accent", "#4c5058", 0.50, 0, 0.08, 1),
     "ash": ("mat_outfit_ash", "#74777c", 0.46, 0, 0.12, 1),
@@ -333,7 +334,7 @@ EAR_IN = [(176, 219), (185, 236), (188, 268), (187, 305), (182, 334), (170, 352)
 EAR_N = V((.52, -.854, .02)).normalized()  # 開口の向き
 EAR_Y = -.069  # 開口の面の前後の位置
 EAR_BACK, EAR_DEEP, EAR_SINK = (.245, .115, 1.3), (.125, .030), .010  # 外側と内側の膨らみ(後ろ、下、反り)、内側の端を頭へ沈める量
-TUFTS, FLAP, FACE_Y, EAR_UNIT = [], [], 0, True
+TUFTS, FLAP, FACE_Y, EAR_UNIT, NOSE, NOSE_3D = [], [], 0, True, None, None
 KIND = ARGS[1] if len(ARGS) > 1 else "cat"
 if KIND != "cat":  # 三面図の px は、足裏の高さが 25 px 違う
     sys.path.insert(0, HERE)
@@ -354,6 +355,8 @@ if KIND != "cat":  # 三面図の px は、足裏の高さが 25 px 違う
         far = look(FRONT_T, y)[0] if FRONT[0][0] < y < FRONT[-1][0] else base
         d = max(0, far - base) * PX * math.exp(-(ax / MUZZLE_W[0]) ** MUZZLE_W[1])
         d -= .021 * math.exp(-((ax - .172) / .078) ** 2 - ((z - 1.190 - FACE_Y) / .072) ** 2)
+        if not NOSE:
+            return d
         h, sx, sy, out = NOSE
         c, p = V((0, 0)), V((ax / sx, (z - (972 - h) * PX) / sy))
         q = [(p - c).dot(V(n)) - r for n, r in (((0, 1), .0215), ((.60, -.80), .0195), ((.985, .17), .0400))]
@@ -424,6 +427,29 @@ def flap(bm, s):
             bm.faces.new((a[i], b[i], b[(i + 1) % 28], a[(i + 1) % 28]))
     bm.faces.new(rows[0])
     bm.faces.new(rows[-1])
+
+
+def nose(head):
+    """立体の鼻。頭の面から盛り上がる、角の丸い逆三角形。縁は頭の中へ沈める。"""
+    half, out = NOSE_3D
+    line = curve([V((x, y, 0)) for x, y in half + [(-x, y) for x, y in half[-2:0:-1]]], 3, True)
+    tree, mid = tree_of(head), V((0, sum(y for _, y in half) / len(half), 0))
+    bm, rows = bmesh.new(), []
+    for i in range(7):
+        r = math.sin(math.pi / 2 * i / 6)
+        ring = []
+        for q in line if i else [mid]:
+            q = mid + (q - mid) * r
+            x, z = q.x * PX, (972 - q.y) * PX
+            y = tree.ray_cast(V((x, -1, z)), V((0, 1, 0)))[0].y
+            ring.append(bm.verts.new((x, y - (out + 4) * PX * (1 - r ** 2.6) ** (1 / 2.2) + 4 * PX, z)))
+        rows.append(ring)
+    n = len(line)
+    for a, b in zip(rows, rows[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((a[0], b[i], b[j]) if len(a) == 1 else (a[i], b[i], b[j], a[j]))
+    return obj("nose", bm, "nose", 0)
 
 
 def headset_fit(o):
@@ -1205,9 +1231,11 @@ if KIND != "cat":
         headset_fit(skull)
     if not EAR_UNIT:
         skull["hidesEarUnit"] = True
-    shade(skull)
-    shift(skull, NECK)
-    export(f"head_cyber_{KIND}_01", [skull] + [socket(n, None, SOCKET[n] - NECK) for n in RIG["modularSlots"]["head"]["sockets"]])
+    parts = [skull] + ([nose(skull)] if NOSE_3D else [])
+    for o in parts:
+        shade(o)
+        shift(o, NECK)
+    export(f"head_cyber_{KIND}_01", parts + [socket(n, None, SOCKET[n] - NECK) for n in RIG["modularSlots"]["head"]["sockets"]])
     print("EXPORTED")
     sys.stdout.flush()
     os._exit(0)

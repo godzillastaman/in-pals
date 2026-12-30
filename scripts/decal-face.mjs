@@ -1,6 +1,6 @@
 // 板の顔を作る。頭の表面に沿った板に、16 の表情を並べた画像(4x4)を貼る
 //   npm run decal-face                                        既存の動物の頭に合う face_decal_01
-//   npm run decal-face -- <頭.glb> <出力.glb> [表情の画像.png] [板の一辺 m = 0.46] [目の高さからの上下 m = 0]    ほかの頭に合わせて作る
+//   npm run decal-face -- <頭.glb> <出力.glb> [表情の画像.png] [板の一辺 m = 0.46] [目の高さからの上下 m = 0] [鼻より下の縦の倍率 = 1]    ほかの頭に合わせて作る
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { meshopt, prune } from '@gltf-transform/functions';
@@ -10,7 +10,7 @@ import sharp from 'sharp';
 import * as THREE from 'three';
 import { faceSheet } from './face-sheet.mjs';
 
-const [head = 'registry/parts/head_cat_01.hi.glb', out = 'registry/parts/face_decal_01.glb', image, side = '0.46', shift = '0'] = process.argv.slice(2);
+const [head = 'registry/parts/head_cat_01.hi.glb', out = 'registry/parts/face_decal_01.glb', image, side = '0.46', shift = '0', squash = '1'] = process.argv.slice(2);
 const HALF = +side / 2, OFFSET = 0.008, N = 40;
 
 await MeshoptEncoder.ready;
@@ -43,8 +43,10 @@ const middle = eyes.getWorldTranslation()[1] + +shift;
 // 正面から光線を当てて、表面の位置を格子で取る
 const ray = new THREE.Raycaster();
 const hits = [], flats = [];
+const NOSE = 0.55; // マスの上から、鼻の下の端まで。ここから下だけを縮める
+const down = (v) => (v <= NOSE ? v : NOSE + (v - NOSE) * +squash);
 for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
-  ray.set(new THREE.Vector3(-HALF + (2 * HALF * i) / N, middle + HALF - (2 * HALF * j) / N, 2), new THREE.Vector3(0, 0, -1));
+  ray.set(new THREE.Vector3(-HALF + (2 * HALF * i) / N, middle + HALF - 2 * HALF * down(j / N), 2), new THREE.Vector3(0, 0, -1));
   hits.push(ray.intersectObject(surface)[0]?.point);
   if (flat.children.length) flats.push(ray.intersectObject(flat)[0]?.point);
 }
