@@ -8,6 +8,7 @@ import { meshopt, prune, weld } from '@gltf-transform/functions';
 import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
 import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
 import sharp from 'sharp';
+import * as THREE from 'three';
 import { DOTS } from '../demo/cyber/visor-faces.js';
 
 const [from, to] = process.argv.slice(2);
@@ -23,6 +24,53 @@ DOTS.happy.forEach((pair, j) => pair.forEach((row, side) => [...row].forEach((c,
 })));
 const eyes = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1104" height="420"><rect width="1104" height="420"/><g fill="#38c6d8">${dots.join('')}</g></svg>`)).webp({ quality: 88 }).toBuffer();
 const models = {}, heads = {};
+
+/** 体のいちばん低い点が床より下に出るコマで、出た分だけ腰を上げる。動きの元の体とは、体型が違うため */
+function ground(root) {
+  const nodes = root.listNodes(), parts = nodes.filter((n) => n.getMesh() && n.getSkin()).map((n) => {
+    const skin = n.getSkin(), inverse = skin.getInverseBindMatrices(), points = [];
+    for (const p of n.getMesh().listPrimitives()) {
+      const [at, joint, weight] = ['POSITION', 'JOINTS_0', 'WEIGHTS_0'].map((name) => p.getAttribute(name));
+      for (let i = 0; i < at.getCount(); i++) points.push([new THREE.Vector3(...at.getElement(i, [])), joint.getElement(i, []), weight.getElement(i, [])]);
+    }
+    return { points, joints: skin.listJoints().map((node, i) => [node, new THREE.Matrix4().fromArray(inverse.getElement(i, []))]) };
+  });
+  const floats = (a) => Array.from({ length: a.getCount() }, (_, i) => a.getElement(i, [])).flat(); // 整数で圧縮された値を、小数に戻す
+  const p = new THREE.Vector3(), sum = new THREE.Vector3();
+  for (const clip of root.listAnimations()) {
+    const tracks = clip.listChannels().map((c) => {
+      const s = c.getSampler(), path = c.getTargetPath(), Track = path === 'rotation' ? THREE.QuaternionKeyframeTrack : THREE.VectorKeyframeTrack;
+      return { node: c.getTargetNode(), path, output: s.getOutput(), times: floats(s.getInput()), read: new Track('x', floats(s.getInput()), floats(s.getOutput())).createInterpolant() };
+    });
+    const hips = tracks.find((t) => t.node.getName() === 'hips' && t.path === 'translation');
+    if (!hips) throw new Error(`${clip.getName()} に、腰の移動がない`);
+    let most = 0;
+    hips.times.forEach((time, k) => {
+      const pose = new Map(nodes.map((n) => [n, { translation: n.getTranslation(), rotation: n.getRotation(), scale: n.getScale() }]));
+      for (const t of tracks) pose.get(t.node)[t.path] = [...t.read.evaluate(time)];
+      const made = new Map(), world = (n) => {
+        if (made.has(n)) return made.get(n);
+        const { translation, rotation, scale } = pose.get(n), m = new THREE.Matrix4().compose(new THREE.Vector3(...translation), new THREE.Quaternion(...rotation), new THREE.Vector3(...scale));
+        if (n.getParentNode()) m.premultiply(world(n.getParentNode()));
+        made.set(n, m);
+        return m;
+      };
+      let low = 0;
+      for (const { points, joints } of parts) {
+        const bones = joints.map(([node, inverse]) => new THREE.Matrix4().multiplyMatrices(world(node), inverse));
+        for (const [at, joint, weight] of points) {
+          sum.set(0, 0, 0);
+          for (let i = 0; i < 4; i++) if (weight[i]) sum.addScaledVector(p.copy(at).applyMatrix4(bones[joint[i]]), weight[i]);
+          low = Math.min(low, sum.y);
+        }
+      }
+      const at = hips.output.getElement(k, []);
+      hips.output.setElement(k, [at[0], at[1] - low, at[2]]);
+      most = Math.max(most, -low);
+    });
+    if (most > 0.001) console.log(`  ${clip.getName()}: 腰を最大 ${(most * 1000).toFixed(0)} mm 上げた`);
+  }
+}
 const motion = (await io.read('registry/bodies/pal_03.glb')).getRoot();
 
 for (const file of readdirSync(from).filter((f) => f.endsWith('.glb'))) {
@@ -42,6 +90,7 @@ for (const file of readdirSync(from).filter((f) => f.endsWith('.glb'))) {
         made.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(target).setTargetPath(c.getTargetPath()).setSampler(sampler));
       }
     }
+    ground(root);
   }
   for (const m of root.listMaterials()) if (m.getName() === 'mat_visor_screen') {
     m.setEmissiveTexture(doc.createTexture('visor_eyes').setImage(eyes).setMimeType('image/webp')).setEmissiveFactor([1, 1, 1]);
