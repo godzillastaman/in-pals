@@ -23,6 +23,7 @@ Then open http://localhost:5199. It shows the parts in `registry/`.
 | `docs/rig.md` | The rig: 18 bones, sockets, sizes and material names (Japanese) |
 | `docs/cyberkemono/` | The Cyberkemono animals: spec, source images and the full recipe (Japanese) |
 | `scripts/` | Build, compress and validate parts |
+| `AGENTS.md` | Working rules for AI agents (Japanese) |
 
 `npm run validate` checks every part in the registry.
 
@@ -30,7 +31,7 @@ Then open http://localhost:5199. It shows the parts in `registry/`.
 
 ![The four animals wearing the same gear](docs/cyberkemono/recipe/animals-gear.webp)
 
-An experiment, not in the registry yet. The four share one body and one set of gear; only the heads differ. Their shape is code: `scripts/blender/cyber_cat.py` builds the body, the cat head and six pieces of gear in Blender 5.3, and `cyber_animals.py` holds the measurements of the other three heads. [recipe.md](docs/cyberkemono/recipe/recipe.md) lists every measurement and command. The reference images in `assets/source/` were made with an image generation AI.
+An experiment, not in the registry yet. The four share one body and one set of gear; only the heads differ. Their shape is code: `scripts/blender/cyber_cat.py` builds the body, the cat head and six pieces of gear in Blender 5.3, and `cyber_animals.py` holds the measurements of the other three heads. [recipe.md](docs/cyberkemono/recipe/recipe.md) lists every measurement and command. `npm run cyber` rebuilds everything, checks it against the spec and compares it with the reference images (Blender 5.3 and Edge required). The reference images in `assets/source/` were made with an image generation AI.
 
 ## License
 

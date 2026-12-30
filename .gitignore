@@ -6,3 +6,4 @@ build/
 demo/public/drafts/
 legacy/
 __pycache__/
+CLAUDE.local.md
