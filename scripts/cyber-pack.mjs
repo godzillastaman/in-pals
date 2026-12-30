@@ -1,0 +1,57 @@
+// Blender が書き出した Cyberkemono の試作を圧縮し、体に既存の素体の動きを移す
+//   node scripts/cyber-pack.mjs <GLB のフォルダー> <出力先> [顔のプリント.glb]
+// 出力先には、試作の画面が読む models.json(全部品を文字にしたもの)も置く
+import { NodeIO } from '@gltf-transform/core';
+import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
+import { meshopt, prune, weld } from '@gltf-transform/functions';
+import { MeshoptDecoder, MeshoptEncoder } from 'meshoptimizer';
+import { mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from 'node:fs';
+import sharp from 'sharp';
+import { DOTS } from '../demo/cyber/visor-faces.js';
+
+const [from, to, face] = process.argv.slice(2);
+await MeshoptEncoder.ready;
+await MeshoptDecoder.ready;
+const io = new NodeIO().registerExtensions(ALL_EXTENSIONS).registerDependencies({ 'meshopt.encoder': MeshoptEncoder, 'meshopt.decoder': MeshoptDecoder });
+mkdirSync(to, { recursive: true });
+// 目を動かせない環境でも笑った目が見えるように、静止画を 1 枚入れておく。1200 px = 1 m
+const dots = [];
+DOTS.happy.forEach((pair, j) => pair.forEach((row, side) => [...row].forEach((c, i) => {
+  const x = ((side ? 14.5 : -14.5) + i - 5) * 0.014, y = (4 - j) * 0.014;
+  if (c === '#') dots.push(`<circle cx="${(x + 0.46) * 1200}" cy="${(0.35 - (y + 1.207 - 1.0325)) * 1200}" r="7.4"/>`);
+})));
+const eyes = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1104" height="420"><rect width="1104" height="420"/><g fill="#38c6d8">${dots.join('')}</g></svg>`)).webp({ quality: 88 }).toBuffer();
+const models = {};
+const motion = (await io.read('registry/bodies/pal_03.glb')).getRoot();
+
+for (const file of readdirSync(from).filter((f) => f.endsWith('.glb'))) {
+  const doc = await io.read(`${from}/${file}`);
+  const root = doc.getRoot();
+  if (file.startsWith('body_')) {
+    const buffer = root.listBuffers()[0];
+    const nodes = new Map(root.listNodes().map((n) => [n.getName(), n]));
+    const copy = (a) => doc.createAccessor().setType(a.getType()).setArray(a.getArray().slice()).setNormalized(a.getNormalized()).setBuffer(buffer);
+    for (const clip of motion.listAnimations()) {
+      const made = doc.createAnimation(clip.getName());
+      for (const c of clip.listChannels()) {
+        const target = nodes.get(c.getTargetNode().getName());
+        if (!target) throw new Error(`骨がない: ${c.getTargetNode().getName()}`);
+        const s = c.getSampler();
+        const sampler = doc.createAnimationSampler().setInput(copy(s.getInput())).setOutput(copy(s.getOutput())).setInterpolation(s.getInterpolation());
+        made.addSampler(sampler).addChannel(doc.createAnimationChannel().setTargetNode(target).setTargetPath(c.getTargetPath()).setSampler(sampler));
+      }
+    }
+  }
+  for (const m of root.listMaterials()) if (m.getName() === 'mat_visor_screen') {
+    m.setEmissiveTexture(doc.createTexture('visor_eyes').setImage(eyes).setMimeType('image/webp')).setEmissiveFactor([1, 1, 1]);
+    doc.createExtension(EXTTextureWebP).setRequired(true);
+  }
+  await doc.transform(weld(), prune({ keepLeaves: true, keepExtras: true }), meshopt({ encoder: MeshoptEncoder }));
+  await io.write(`${to}/${file}`, doc);
+  models[file.slice(0, -4)] = readFileSync(`${to}/${file}`).toString('base64');
+  const prims = root.listMeshes().flatMap((m) => m.listPrimitives());
+  const tris = prims.reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
+  console.log(file.padEnd(28), String(tris).padStart(6), '三角形', String(Math.round(statSync(`${to}/${file}`).size / 1024)).padStart(4), 'KB', prims.length, '材質');
+}
+if (face) models.face_print_cat_01 = readFileSync(face).toString('base64');
+writeFileSync(`${to}/models.json`, JSON.stringify(models, null, 1));

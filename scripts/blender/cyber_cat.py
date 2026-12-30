@@ -1,0 +1,1121 @@
+"""Cyberkemono のネコ。頭、体と、ソケットごとの装備を別々の GLB に書き出す。
+
+blender -b --python-exit-code 1 -P scripts/blender/cyber_cat.py -- <出力先> [render]
+Blender の Z が上、-Y が正面、+X がキャラの左。寸法は三面図(1 m = 467 px、足裏 y=972)から取った。
+"""
+import json
+import math
+import os
+import sys
+
+import bmesh
+import bpy
+from mathutils import Matrix, Vector
+from mathutils.bvhtree import BVHTree
+
+ARGS = sys.argv[sys.argv.index("--") + 1:]
+OUT = os.path.abspath(ARGS[0])
+HERE = os.path.dirname(os.path.abspath(__file__))
+RIG = json.load(open(os.path.join(HERE, "../../docs/cyberkemono/rig_manifest.json"), encoding="utf-8"))
+V = Vector
+conv = lambda p: V((p[0], -p[2], p[1]))  # glTF -> Blender
+SOCKET = {s["name"]: conv(s["position"]) for s in RIG["sockets"]}
+NECK = SOCKET["socket_head"]
+
+
+# ---------- 材質 ----------
+
+def srgb(h):
+    lin = lambda c: c / 12.92 if c <= 0.04045 else ((c + 0.055) / 1.055) ** 2.4
+    return tuple(lin(int(h[i:i + 2], 16) / 255) for i in (1, 3, 5)) + (1.0,)
+
+
+PAINT = {  # 名前, 色, 粗さ, 発光, 金属, 不透明度
+    "skin": ("mat_skin", "#f3f2f1", 0.58, 0, 0, 1),
+    "belly": ("mat_primary", "#e0dfde", 0.66, 0, 0, 1),
+    "shell": ("mat_outfit_primary", "#dfe2e6", 0.34, 0, 0.0, 1),
+    "dark": ("mat_outfit_accent", "#4c5058", 0.50, 0, 0.08, 1),
+    "ash": ("mat_outfit_ash", "#74777c", 0.46, 0, 0.12, 1),
+    "slate": ("mat_outfit_slate", "#7b838f", 0.38, 0, 0.35, 1),
+    "steel": ("mat_outfit_steel", "#b3b9c1", 0.30, 0, 0.55, 1),
+    "screen": ("mat_visor_screen", "#0b1220", 0.24, 0, 0.0, 1),
+    "glow": ("mat_emissive", "#58d3e2", 0.35, 0.80, 0, 1),
+    "edge": ("mat_emissive_edge", "#8ff1f8", 0.30, 0.55, 0, 1),
+    "tube": ("mat_emissive_tube", "#4fb9c9", 0.22, 0.28, 0, 1),
+    "amber": ("mat_emissive_amber", "#ffb84a", 0.4, 0.9, 0, 1),
+    "holo": ("mat_emissive_holo", "#7feaf5", 0.4, 0.35, 0, 0.26),
+}
+
+
+def mat(key):
+    name, color, rough, glow, metal, alpha = PAINT[key]
+    m = bpy.data.materials.get(name)
+    if m:
+        return m
+    m = bpy.data.materials.new(name)
+    m.use_nodes = True
+    b = m.node_tree.nodes["Principled BSDF"].inputs
+    b["Base Color"].default_value = srgb(color)
+    b["Roughness"].default_value = rough
+    b["Metallic"].default_value = metal
+    b["Alpha"].default_value = alpha
+    if alpha < 1:
+        m.surface_render_method = "BLENDED"
+    if glow:
+        b["Emission Color"].default_value = srgb(color)
+        b["Emission Strength"].default_value = glow
+    return m
+
+
+# ---------- 形の道具 ----------
+
+def obj(name, bm, key, smooth=35, recalc=True, weighted=False):
+    """weighted は、広い面の向きを優先する。面取りした板が、平らな面と細い光に見える。"""
+    me = bpy.data.meshes.new(name)
+    if recalc:
+        bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    bm.to_mesh(me)
+    bm.free()
+    me.materials.append(mat(key))
+    for p in me.polygons:
+        p.use_smooth = True
+    if smooth:
+        me.set_sharp_from_angle(angle=math.radians(smooth))
+    o = bpy.data.objects.new(name, me)
+    bpy.context.collection.objects.link(o)
+    if weighted:
+        m = o.modifiers.new("w", "WEIGHTED_NORMAL")
+        m.keep_sharp, m.weight = True, 100
+        apply(o)
+    return o
+
+
+def apply(o):
+    me = bpy.data.meshes.new_from_object(o.evaluated_get(bpy.context.evaluated_depsgraph_get()))
+    o.modifiers.clear()
+    o.data = me
+
+
+def hull(bm, balls, seg=32):
+    """楕円体をいくつか包む、なめらかな閉じた形。"""
+    pts = []
+    for c, r in balls:
+        r = (r,) * 3 if isinstance(r, (int, float)) else r
+        for i in range(seg // 2 + 1):
+            t = math.pi * i / (seg // 2)
+            for j in range(seg):
+                a = 2 * math.pi * j / seg
+                pts.append(bm.verts.new((c[0] + r[0] * math.sin(t) * math.cos(a), c[1] + r[1] * math.sin(t) * math.sin(a), c[2] + r[2] * math.cos(t))))
+                if i in (0, seg // 2):
+                    break
+    out = bmesh.ops.convex_hull(bm, input=pts)
+    junk = {e for e in out["geom_interior"] + out["geom_unused"] if isinstance(e, bmesh.types.BMVert) and e.is_valid}
+    bmesh.ops.delete(bm, geom=list(junk), context="VERTS")
+
+
+def loft(bm, sections, seg=36, sub=6):
+    """楕円の断面を高さ順につなぐ。断面は (中心, 横の軸, 縦の軸)。"""
+    rows = []
+    flat = [V((*c, *u, *w)) for c, u, w in sections]
+    for q in curve(flat, sub):
+        c, u, w = V(q[:3]), V(q[3:6]), V(q[6:9])
+        rows.append([bm.verts.new(c + u * math.cos(2 * math.pi * i / seg) + w * math.sin(2 * math.pi * i / seg)) for i in range(seg)])
+    for a, b in zip(rows, rows[1:]):
+        for i in range(seg):
+            bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
+    bm.faces.new(rows[0][::-1])
+    bm.faces.new(rows[-1])
+
+
+def melt(name, build, key, tris, voxel=0.007, smooth=8, press=None, blend=None, more=45, keep=None):
+    """重ねた形を 1 枚の面にする。blend は、つなぎ目だけを余分にならす重み。press は、そのあと点を押し引きする関数。keep は、三角形を細かく残す所。"""
+    bm = bmesh.new()
+    build(bm)
+    o = obj(name, bm, key, 0)
+    m = o.modifiers.new("a", "REMESH")
+    m.mode, m.voxel_size = "VOXEL", voxel
+    s = o.modifiers.new("d", "SMOOTH")
+    s.factor, s.iterations = 0.5, smooth
+    apply(o)
+    if blend:
+        g = o.vertex_groups.new(name="blend")
+        for v in o.data.vertices:
+            w = blend(v.co)
+            if w > .01:
+                g.add([v.index], w, "REPLACE")
+        s = o.modifiers.new("d", "SMOOTH")
+        s.factor, s.iterations, s.vertex_group = 0.5, more, "blend"
+        apply(o)
+        o.vertex_groups.clear()
+    if press:
+        for v in o.data.vertices:
+            press(v.co)
+    now = sum(len(p.vertices) - 2 for p in o.data.polygons)
+    d = o.modifiers.new("e", "DECIMATE")
+    d.ratio = min(1, tris / now)
+    if keep:
+        g = o.vertex_groups.new(name="thin")
+        for v in o.data.vertices:
+            g.add([v.index], 1 - keep(v.co), "REPLACE")
+        d.vertex_group, d.vertex_group_factor = "thin", 1
+    apply(o)
+    o.vertex_groups.clear()
+    o.data.materials.clear()
+    o.data.materials.append(mat(key))
+    for p in o.data.polygons:
+        p.use_smooth = True
+    return o
+
+
+def tree_of(o):
+    return BVHTree.FromPolygons([o.matrix_world @ v.co for v in o.data.vertices], [p.vertices for p in o.data.polygons])
+
+
+def frame(z, x=None):
+    """z 向きの板を立てるための行列。x は板の横の向き。"""
+    z = V(z).normalized()
+    x = V(x) if x else (V((0, 0, 1)) if abs(z.z) < 0.9 else V((0, 1, 0))).cross(z)
+    x = (x - z * x.dot(z)).normalized()
+    return Matrix((x, z.cross(x), z)).transposed()
+
+
+def slab(name, poly, depth, key, at, z, x=None, bevel=0.006, top=1.0, seg=1):
+    """多角形に厚みを付けて角を丸めた板。top で上面だけ縮める。"""
+    bm = bmesh.new()
+    lo = [bm.verts.new((u, v, 0)) for u, v in poly]
+    hi = [bm.verts.new((u * top, v * top, depth)) for u, v in poly]
+    bm.faces.new(lo[::-1])
+    bm.faces.new(hi)
+    n = len(poly)
+    for i in range(n):
+        bm.faces.new((lo[i], lo[(i + 1) % n], hi[(i + 1) % n], hi[i]))
+    if bevel:
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bevel, segments=seg, profile=0.6, affect="EDGES", clamp_overlap=True)
+    m = frame(z, x)
+    for v in bm.verts:
+        v.co = m @ v.co + V(at)
+    return obj(name, bm, key, 62 if bevel else 30, weighted=bool(bevel))
+
+
+def lathe(name, profile, key, at, axis, seg=28, caps=True):
+    """(半径, 高さ) を回した形。"""
+    bm = bmesh.new()
+    m, rings = frame(axis), []
+    for r, h in profile:
+        rings.append([bm.verts.new(m @ V((r * math.cos(2 * math.pi * i / seg), r * math.sin(2 * math.pi * i / seg), h)) + V(at)) for i in range(seg)])
+    for a, b in zip(rings, rings[1:]):
+        for i in range(seg):
+            bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
+    if caps:
+        bm.faces.new(rings[0][::-1])
+        bm.faces.new(rings[-1])
+    return obj(name, bm, key)
+
+
+def curve(points, n=6, closed=False):
+    p = [V(q) for q in points]
+    p = [p[-1]] + p + p[:2] if closed else [p[0] * 2 - p[1]] + p + [p[-1] * 2 - p[-2]]
+    out = []
+    for i in range(1, len(p) - 2):
+        a, b, c, d = p[i - 1:i + 3]
+        for k in range(n):
+            t = k / n
+            out.append(0.5 * (2 * b + (c - a) * t + (2 * a - 5 * b + 4 * c - d) * t * t + (3 * b - a - 3 * c + d) * t ** 3))
+    return out if closed else out + [p[-2]]
+
+
+def sweep(name, path, profile, key, ups=None, closed=False):
+    """断面 (横, 外向き) を線に沿わせる。ups は点ごとの外向き。"""
+    bm = bmesh.new()
+    rings, n = [], len(path)
+    for i, p in enumerate(path):
+        a = path[(i - 1) % n] if closed or i else p
+        b = path[(i + 1) % n] if closed or i < n - 1 else p
+        t = (b - a).normalized()
+        up = ups[i] if ups else V((0, 0, 1)) if abs(t.z) < 0.95 else V((0, 1, 0))
+        up = (up - t * up.dot(t)).normalized()
+        side = t.cross(up)
+        rings.append([bm.verts.new(p + side * u + up * w) for u, w in profile])
+    m = len(profile)
+    for i in range(n if closed else n - 1):
+        a, b = rings[i], rings[(i + 1) % n]
+        for j in range(m):
+            bm.faces.new((a[j], a[(j + 1) % m], b[(j + 1) % m], b[j]))
+    if not closed:
+        bm.faces.new(rings[0][::-1])
+        bm.faces.new(rings[-1])
+    return obj(name, bm, key)
+
+
+circle = lambda r, n=8: [(r * math.cos(2 * math.pi * i / n), r * math.sin(2 * math.pi * i / n)) for i in range(n)]
+band = lambda w, h: [(-w, 0), (-w, h * .7), (-w * .8, h), (w * .8, h), (w, h * .7), (w, 0)]
+rect = lambda w, h: [(-w, -h), (w, -h), (w, h), (-w, h)]
+octo = lambda w, h, c: [(-w + c, -h), (w - c, -h), (w, -h + c), (w, h - c), (w - c, h), (-w + c, h), (-w, h - c), (-w, -h + c)]
+
+
+# ---------- 素体 ----------
+
+# 装備なしの三面図で測った頭の輪郭(px)。(高さ y, 横の半幅, 正面への出, 後ろへの出)。口元の出は含めない
+SKULL = [(250, 0, 0, 0), (252.5, 34, -28, 34), (258, 62, -48, 60), (268, 88, -73, 84), (283, 114, -99, 111), (300, 135, -119, 132), (320, 153, -136, 148), (340, 167, -147, 159), (360, 178, -156, 167),
+         (380, 185, -162, 173), (400, 189, -165, 178), (420, 192.5, -166, 180), (440, 195.5, -166, 179.5), (460, 197, -165, 177), (480, 196, -162, 172), (500, 191.5, -158, 165), (520, 182, -152, 154),
+         (540, 167, -143, 138), (560, 145, -130, 115), (576, 119, -112, 90), (587, 88, -86, 62), (593, 48, -48, 32), (595, 0, 0, 0)]
+PX = 1 / 467
+high = lambda y: (997 - y) * PX  # 高さの px を m に直す
+
+
+def table(rows, n=8):
+    """測った点の間を、なめらかにつないだ表。"""
+    size = len(rows[0])
+    pad = [V((*r, *([0] * (4 - size)))) for r in rows]
+    return [tuple(q)[:size] for q in curve(pad, n)]
+
+
+def look(rows, y):
+    y = max(rows[0][0], min(rows[-1][0], y))
+    i = next((i for i in range(1, len(rows)) if rows[i][0] >= y), len(rows) - 1)
+    a, b = rows[i - 1], rows[i]
+    t = (y - a[0]) / max(b[0] - a[0], 1e-9)
+    return [p + (q - p) * t for p, q in zip(a[1:], b[1:])]
+
+
+SKULL_T = table(SKULL)
+ROUND = 2.25  # 上から見た断面の丸み。2 で楕円、大きいほど四角い
+
+
+def skull_in(p):
+    """頭の内側なら 1 より小さい。"""
+    y = 997 - p[2] / PX
+    if not SKULL[0][0] < y < SKULL[-1][0]:
+        return 9
+    w, f, b = (max(abs(v), 1e-3) * PX for v in look(SKULL_T, y))
+    return (abs(p[0]) / w) ** ROUND + (abs(p[1] - (b - f) / 2) / ((b + f) / 2)) ** ROUND
+
+
+def skull_at(d):
+    """頭の中心から d の向きへ進んで、表面に着く点。"""
+    d, lo, hi = V(d).normalized(), 0, .6
+    for _ in range(24):
+        t = (lo + hi) / 2
+        lo, hi = (t, hi) if skull_in(V((0, 0, 1.234)) + d * t) < 1 else (lo, t)
+    return V((0, 0, 1.234)) + d * lo
+
+
+step = lambda a, b, x: (lambda t: t * t * (3 - 2 * t))(max(0, min(1, (x - a) / (b - a))))
+def mix(a, b, t):
+    return a + (b - a) * t
+
+
+MUZZLE = table([(425, 0), (445, 2), (462, 8), (480, 18), (498, 23), (518, 22), (538, 18), (558, 12), (578, 5), (597, 0)])  # 口元全体の出(px)
+
+
+def relief(x, z, flat=0):
+    """顔の起伏。正面への出(m)。球を足さず、1 枚の面を押し引きする。flat=1 は、口の段差が無い面。"""
+    ax = abs(x)
+    d = look(MUZZLE, 997 - z / PX)[0] * PX * math.exp(-(ax / .118) ** 2)
+    d -= .021 * math.exp(-((ax - .172) / .078) ** 2 - ((z - 1.190) / .072) ** 2)  # 目のくぼみ。プリントの目と同じ高さ
+    # ω の線。上のふくらみが、線の下へ向けて落ちる
+    t = (ax - .057) / .057
+    line = .984 + (.026 if t < 0 else .036) * t * t
+    puff = max(0, 1 - (ax / .124) ** 2) ** .7
+    d += .0155 * mix(puff * step(-.009, .016, z - line), .7 * math.exp(-(ax / .080) ** 2) * step(.920, 1.050, z), flat) * (1 - step(1.030, 1.095, z))
+    d -= (1 - flat) * .0050 * math.exp(-(x / .0085) ** 2) * step(1.000, 1.012, z) * (1 - step(1.046, 1.062, z))  # 鼻の下の溝
+    # 鼻。角の丸い逆三角形。下の縁ははっきり、上は額へなじませる
+    c = V((0, 1.083))
+    q = [(V((ax, z)) - c).dot(V(n)) - r for n, r in (((0, 1), .0155), ((.60, -.80), .0215), ((.985, .17), .0400))]
+    e = math.log(sum(math.exp(v / .0055) for v in q)) * .0055  # 角を丸める
+    d += .0140 * (1 - step(-.010, .0045 + .005 * step(1.085, 1.105, z), e))
+    return d
+
+
+# 耳の縁(px)。正面から見た、外側の線と開口の線。同じ番号どうしが向かい合う
+EAR_OUT = [(172, 200), (194, 220), (202, 262), (202, 305), (196, 345), (178, 380), (146, 358), (112, 306), (80, 268), (98, 239), (130, 212), (154, 202)]
+EAR_IN = [(176, 219), (185, 236), (188, 268), (187, 305), (182, 334), (170, 352), (146, 332), (120, 300), (102, 280), (116, 258), (142, 234), (162, 219)]
+EAR_N = V((.52, -.854, .02)).normalized()  # 開口の向き
+
+
+def ear(bm, s):
+    """花びら形の殻。外側と内側の膨らみを、丸い縁でつなぐ。"""
+    def rim(pts, lift=0):
+        out = []
+        for x, y in pts:
+            x, z = x * PX, high(y)
+            y = -.084 + (EAR_N.x * (x - .225) + EAR_N.z * (z - 1.53)) / -EAR_N.y
+            y += .010 * (1 - step(.17, .27, x))  # 内側の端は、頭へ沈めてつなぐ
+            out.append(V((x, y, z)) + EAR_N * lift)
+        return curve(out, 5, True)
+
+    def bowl(loop, deep, low, steps):
+        c = sum(loop, V()) / len(loop)
+        q = -EAR_N * deep + V((0, 0, -low))
+        for k in range(1, steps + 1):
+            a = math.pi / 2 * k / steps
+            yield [c + (p - c) * math.cos(a) + q * math.sin(a) for p in loop] if k < steps else [c + q]
+
+    outer, inner = rim(EAR_OUT), rim(EAR_IN)
+    mid = [(a + b) / 2 + EAR_N * .003 for a, b in zip(outer, inner)]
+    rows = list(bowl(outer, .228, .070, 9))[::-1] + [outer, mid, inner] + list(bowl(inner, .125, .030, 9))
+    made = [[bm.verts.new((p.x * s, p.y, p.z)) for p in r] for r in rows]
+    n = len(outer)
+    for a, b in zip(made, made[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            f = [a[0], b[j], b[i]] if len(a) == 1 else [a[i], a[j], b[0]] if len(b) == 1 else [a[i], a[j], b[j], b[i]]
+            bm.faces.new(f if s > 0 else f[::-1])
+
+
+def head():
+    def solid(bm):
+        rows, seg = [], 72
+        for y, w, f, b in SKULL_T[1:-1]:
+            w, f, b = (max(abs(v), .4) * PX for v in (w, f, b))
+            row = []
+            for i in range(seg):
+                a = 2 * math.pi * i / seg
+                c, d = math.cos(a), math.sin(a)
+                row.append(bm.verts.new((math.copysign(abs(c) ** (2 / ROUND), c) * w, (b - f) / 2 + math.copysign(abs(d) ** (2 / ROUND), d) * (b + f) / 2, high(y))))
+            rows.append(row)
+        for a, b in zip(rows, rows[1:]):
+            for i in range(seg):
+                bm.faces.new((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]))
+        bm.faces.new(rows[0])
+        bm.faces.new(rows[-1][::-1])
+        for s in (-1, 1):
+            ear(bm, s)
+
+    def face(co):
+        if co.y < -.05:
+            co.y -= relief(co.x, co.z) * step(-.05, -.22, co.y)
+
+    def seam(co):  # 耳の付け根
+        if abs(co.x) < .08 or co.z < 1.32 or co.y > .27:
+            return 0
+        return 1 - step(1.02, 1.17, skull_in(co))
+
+    return melt("mesh_head", solid, "skin", 15000, 0.0042, 9, face, seam, keep=lambda co: .97 * step(-.26, -.31, co.y) * (1 - step(.10, .14, abs(co.x))) * step(.955, .975, co.z) * (1 - step(1.10, 1.13, co.z)))
+
+
+# 胴の断面。(高さ, 横の半径, 中心 y, 前後の半径)
+TRUNK = [(.888, .120, .010, .095), (.866, .176, .008, .126), (.80, .198, .000, .160), (.71, .230, -.004, .197), (.60, .264, -.005, .224),
+         (.50, .287, -.003, .243), (.41, .293, .000, .240), (.33, .279, .002, .222), (.27, .200, .005, .150), (.236, .100, .010, .080)]
+# 脚の断面。(高さ, 中心 x, 横の半径, 中心 y, 前後の半径)
+LEG = [(.48, .125, .070, .000, .090), (.42, .138, .126, .000, .168), (.32, .147, .128, .008, .172), (.24, .148, .120, .014, .148), (.15, .150, .105, .024, .124), (.06, .152, .104, .018, .124), (.004, .152, .097, .015, .114)]
+
+
+def body():
+    def solid(bm):
+        loft(bm, [((0, y, z), (rx, 0, 0), (0, ry, 0)) for z, rx, y, ry in TRUNK], 48)
+        for s in (-1, 1):
+            hull(bm, [((s * .16, 0, .772), (.07, .085, .088)), ((s * .34, 0, .777), (.07, .084, .084)), ((s * .50, 0, .778), (.05, .074, .073))])
+            hull(bm, [((s * .50, 0, .778), (.05, .074, .070)), ((s * .60, 0, .782), (.06, .075, .056))])
+            for y in (-.052, 0, .052):  # 指
+                hull(bm, [((s * .60, y, .782), (.05, .03, .045)), ((s * (.676 if y == 0 else .664), y, .776), (.030, .029, .036))])
+            hull(bm, [((s * .53, -.045, .745), .036), ((s * .585, -.072, .722), .032)])  # 親指
+            loft(bm, [((s * x, y, z), (rx, 0, 0), (0, ry, 0)) for z, x, rx, y, ry in LEG])
+            for dx in (-.062, 0, .062):  # 足の指
+                hull(bm, [((s * .152 + dx, -.04, .052), (.038, .06, .054)), ((s * .152 + dx, -.108 - (.010 if dx == 0 else 0), .050), (.036, .032, .048))])
+
+    o = melt("mesh_body", solid, "skin", 13200, 0.006, 22, None, lambda co: step(.13, .24, co.z) * (1 - step(.40, .52, co.z)), 110)
+    for v in o.data.vertices:  # 足裏を平らにする
+        v.co.z = max(v.co.z, 0.004) - 0.004
+    # 腹の色分け。表面に沿う薄い 1 枚
+    tree, bm, rings = tree_of(o), bmesh.new(), []
+    for k in range(9):
+        t = max(k / 8, .02)
+        ring = []
+        for i in range(48):
+            a = 2 * math.pi * i / 48
+            z = .545 + .228 * t * math.sin(a)
+            x = .190 * t * math.cos(a) * (1 - .10 * math.sin(a))
+            p, n, *_ = tree.ray_cast(V((x, -2, z)), V((0, 1, 0)))
+            ring.append(bm.verts.new(p + n * (.006 if k < 8 else .003)))
+        rings.append(ring)
+    for a, b in zip(rings, rings[1:]):
+        for i in range(48):
+            bm.faces.new((a[i], b[i], b[(i + 1) % 48], a[(i + 1) % 48]))
+    bm.faces.new(rings[0])
+    return o, obj("mesh_belly", bm, "belly", 0)
+
+
+def weigh(o):
+    """近い骨ほど重くする。腕と脚は、軸に沿った位置で混ぜる。"""
+    B = {b["name"]: conv(b["position"]) for b in RIG["bones"]}
+    g = {n: o.vertex_groups.new(name=n) for n in B}
+    for v in o.data.vertices:
+        p, w = v.co, {}
+        side = "left" if p.x > 0 else "right"
+        x = abs(p.x)
+        arm = step(.13, .23, x) * step(.60, .70, p.z)
+        leg = (1 - step(.24, .42, p.z)) * step(-.02, .06, x)
+        if arm:
+            lo, ha = step(.27, .365, x), step(.46, .54, x)
+            w[side + "UpperArm"], w[side + "LowerArm"], w[side + "Hand"] = arm * (1 - lo), arm * lo * (1 - ha), arm * lo * ha
+        rest = 1 - arm
+        if leg:
+            lo, ft = 1 - step(.16, .25, p.z), 1 - step(.07, .13, p.z)
+            toe = 1 - step(-.10, -.04, p.y)
+            w[side + "UpperLeg"], w[side + "LowerLeg"] = rest * leg * (1 - lo), rest * leg * lo * (1 - ft)
+            w[side + "Foot"], w[side + "Toes"] = rest * leg * lo * ft * (1 - toe), rest * leg * lo * ft * toe
+        rest *= 1 - leg
+        sp, ch = step(.33, .48, p.z), step(.55, .72, p.z)
+        w["hips"], w["spine"], w["chest"] = rest * (1 - sp), rest * sp * (1 - ch), rest * sp * ch
+        for n, k in w.items():
+            if k > .004:
+                g[n].add([v.index], k, "REPLACE")
+
+
+def armature():
+    a = bpy.data.objects.new("rig", bpy.data.armatures.new("rig"))
+    bpy.context.collection.objects.link(a)
+    bpy.context.view_layer.objects.active = a
+    bpy.ops.object.mode_set(mode="EDIT")
+    for b in RIG["bones"]:  # すべて上向きにすると、glTF での回転が 0 になる
+        e = a.data.edit_bones.new(b["name"])
+        e.head = conv(b["position"])
+        e.tail, e.roll = e.head + V((0, 0, .06)), 0
+        if b["parent"]:
+            e.parent = a.data.edit_bones[b["parent"]]
+    bpy.ops.object.mode_set(mode="OBJECT")
+    return a
+
+
+def socket(name, arm=None, at=None):
+    e = bpy.data.objects.new(name, None)
+    bpy.context.collection.objects.link(e)
+    e.empty_display_size = .03
+    if arm:
+        e.parent, e.parent_type = arm, "BONE"
+        e.parent_bone = next(s["parent"] for s in RIG["sockets"] if s["name"] == name)
+        bpy.context.view_layer.update()
+    e.matrix_world = Matrix.Translation(at or SOCKET[name])
+    return e
+
+
+# ---------- 見本の画素から座標へ ----------
+# 三面図を拡大した画像の画素を、そのまま輪郭に使う。左右対称の部品は +X 側だけ作って写す
+
+S = lambda x, y: ((x - 615) / 1401, (2451 - y) / 1401)  # 横顔(3 倍)。(Y, Z)
+F = lambda x, y: ((x - 600) / 1167.5, (2042.5 - y) / 1167.5)  # 正面(2.5 倍)。(X, Z)
+R = lambda x, y: ((495 - x) / 1401, (1296 - y) / 1401)  # 背中(3 倍)。(X, Z)
+W = lambda x, y: ((x - 1500) / 1868, (1868 - y) / 1868)  # 手首(4 倍)。(X, Z)
+
+
+def center(p):
+    return sum(a for a, _ in p) / len(p), sum(b for _, b in p) / len(p)
+
+
+def side(name, px, depth, key, x, yaw=0.0, lean=0.0, conv=S, **k):
+    """横から見た輪郭を、外向き(+X)に厚くする。yaw で正面側へ向ける。"""
+    p = [conv(*q) for q in px]
+    cy, cz = center(p)
+    c, s = math.cos(yaw), math.sin(yaw)
+    return slab(name, [((a - cy) / c, b - cz) for a, b in p], depth, key, (x, cy, cz), (c, -s, -lean), (s, c, 0), **k)
+
+
+def front(name, px, depth, key, y, conv=F, tilt=0.0, **k):
+    p = [conv(*q) for q in px]
+    cx, cz = center(p)
+    return slab(name, [(a - cx, b - cz) for a, b in p], depth, key, (cx, y, cz), (0, -1, tilt), (1, 0, 0), **k)
+
+
+def rear(name, px, depth, key, y, tilt=0.0, turn=0.0, **k):
+    p = [R(*q) for q in px]
+    cx, cz = center(p)
+    return slab(name, [(cx - a, b - cz) for a, b in p], depth, key, (cx, y, cz), (turn, 1, tilt), (-1, turn, 0), **k)
+
+
+def mirror(objs):
+    out = []
+    for o in objs:
+        me = o.data.copy()
+        me.transform(Matrix.Scale(-1, 4, (1, 0, 0)))
+        me.flip_normals()
+        n = bpy.data.objects.new(o.name, me)
+        bpy.context.collection.objects.link(n)
+        out.append(n)
+    return out
+
+
+def bolt(at, axis, r=.0065, key="steel"):
+    return lathe("bolt", [(r, 0), (r, .0025), (r * .7, .0045)], key, at, axis, 8)
+
+
+# ---------- バイザー ----------
+
+A, B, Z0 = .418, .412, 1.215
+
+
+def arc(x):
+    """正面から見た x を、曲面に沿った長さ(m)に直す。輪郭はこの長さで補間する。側面でも線がまっすぐ出る。"""
+    return math.copysign(math.asin(min(1, abs(x) / A)) * .415, x)
+
+
+def dome(u, z, lift=0.0):
+    """バイザーの曲面。(曲面に沿った長さ, 高さ) の位置と、外向き。"""
+    k = 1 - 3.0 * (z - Z0) ** 2
+    s, c = math.sin(u / .415), math.cos(u / .415)
+    n = V((s / A, -c / B, 1.1 * (z - Z0) / A)).normalized()
+    return V((A * k * s, -B * k * c, z)) + n * lift, n
+
+
+def soften(poly, d=.012):
+    """角だけを短く丸める。辺はまっすぐのまま。"""
+    out, n = [], len(poly)
+    for i in range(n):
+        a, b, c = V(poly[i - 1]), V(poly[i]), V(poly[(i + 1) % n])
+        u, w = a - b, c - b
+        p, q = b + u.normalized() * min(d, u.length * .4), b + w.normalized() * min(d, w.length * .4)
+        out += [p, (p + q + b * 2) / 4, q]
+    return out
+
+
+def dense(loop, step=.028, count=None):
+    out = []
+    for i, a in enumerate(loop):
+        b = loop[(i + 1) % len(loop)]
+        c = count[i] if count else max(1, round((b - a).length / step))
+        out += [a.lerp(b, k / c) for k in range(c)]
+    return out
+
+
+def _edge(line, x, pick):
+    hits = []
+    for a, b in zip(line, line[1:] + line[:1]):
+        if (a[0] - x) * (b[0] - x) <= 0 and a[0] != b[0]:
+            hits.append(a[1] + (b[1] - a[1]) * (x - a[0]) / (b[0] - a[0]))
+    return pick(hits)
+
+
+def patch(name, poly, key, lo, hi, cols=8, rows=1, uv=False):
+    """曲面に沿う板。lo から hi までの厚みを持つ。"""
+    if not uv:
+        poly = [(arc(x), z) for x, z in poly]
+    x0, x1 = min(p[0] for p in poly) + 1e-4, max(p[0] for p in poly) - 1e-4
+    xs = sorted({round(x0 + (x1 - x0) * i / cols, 5) for i in range(cols + 1)} | {round(min(x1, max(x0, p[0])), 5) for p in poly})
+    bm = bmesh.new()
+    layer = bm.loops.layers.uv.new("UVMap") if uv else None
+    grid, flat = [], {}
+    for x in xs:
+        a, b = _edge(poly, x, min), _edge(poly, x, max)
+        col = []
+        for j in range(rows + 1):
+            z = a + (b - a) * j / rows
+            v = bm.verts.new(dome(x, z, hi)[0])
+            flat[v] = (x, z)
+            col.append(v)
+        grid.append(col)
+    for a, b in zip(grid, grid[1:]):
+        for j in range(rows):
+            f = bm.faces.new((a[j], b[j], b[j + 1], a[j + 1]))
+            if uv:
+                for l in f.loops:
+                    l[layer].uv = (flat[l.vert][0] / .92 + .5, (flat[l.vert][1] - 1.0325) / .35)
+    if lo is not None:
+        loop = [c[0] for c in grid] + grid[-1][1:] + [c[-1] for c in grid[-2::-1]] + grid[0][-2:0:-1]
+        low = [bm.verts.new(dome(*flat[v], lo)[0]) for v in loop]
+        for i in range(len(loop)):
+            j = (i + 1) % len(loop)
+            bm.faces.new((low[i], low[j], loop[j], loop[i]))
+    return obj(name, bm, key, 40, recalc=False)
+
+
+def stroke(name, pts, key, w=.0028, lift=.010, h=.0025):
+    d, pts = [], [(arc(x), z) for x, z in pts]
+    for a, b in zip(pts, pts[1:]):
+        c = max(1, int(math.dist(a, b) / .035))
+        d += [(a[0] + (b[0] - a[0]) * k / c, a[1] + (b[1] - a[1]) * k / c) for k in range(c)]
+    q = [dome(x, z, lift) for x, z in d + [pts[-1]]]
+    return sweep(name, [p for p, _ in q], [(-w, 0), (w, 0), (w, h), (-w, h)], key, [n for _, n in q])
+
+
+def visor():
+    outer = [(0, 1.386), (.1055, 1.386), (.233, 1.378), (.518, 1.337), (.546, 1.306), (.528, 1.166), (.489, 1.114), (.277, 1.042), (.200, 1.045), (.060, 1.118), (0, 1.123)]
+    inner = [(0, 1.343), (.1005, 1.343), (.212, 1.340), (.455, 1.318), (.470, 1.296), (.466, 1.188), (.436, 1.143), (.281, 1.078), (.205, 1.082), (.066, 1.143), (0, 1.148)]
+    full = lambda h: h + [(-x, z) for x, z in h[-2:0:-1]]
+    a, b = soften(full(outer)), soften(full(inner))
+    count = [max(1, round((a[(i + 1) % len(a)] - a[i]).length / .030)) for i in range(len(a))]
+    a, b = dense(a, count=count), dense(b, count=count)
+    # 枠の断面。外の壁、面取り、稜線、内側への落ち込み
+    bm, rings = bmesh.new(), []
+    for t, lift in ((.04, -.022), (0, .011), (.10, .022), (.55, .025), (.90, .015), (1.0, .003)):
+        rings.append([bm.verts.new(dome(*p.lerp(q, t), lift)[0]) for p, q in zip(a, b)])
+    n = len(a)
+    for r0, r1 in zip(rings, rings[1:] + rings[:1]):
+        for i in range(n):
+            bm.faces.new((r0[i], r0[(i + 1) % n], r1[(i + 1) % n], r1[i]))
+    made = [obj("visor_frame", bm, "slate", 24, weighted=True),
+            patch("visor_screen", [tuple(p) for p in soften(full([(x * 1.012, z + (.004 if z > 1.2 else -.004)) for x, z in inner]))], "screen", None, .004, 26, 8, True)]
+    # 眉間の板。暗い台、白い板、暗い差し込みの 3 段
+    sym = lambda h: h + [(-x, z) for x, z in h[::-1]]
+    made += [patch("brow_base", sym([(.143, 1.350), (.118, 1.318), (.060, 1.274)]), "slate", .003, .012, 10),
+             patch("brow_shell", sym([(.143, 1.391), (.143, 1.381), (.119, 1.351), (.096, 1.327)]), "shell", .008, .029, 10),
+             patch("brow_core", sym([(.097, 1.387), (.095, 1.383), (.074, 1.354)]), "dark", .026, .032, 8)]
+    half = [patch("trim_top", [(.150, 1.386), (.2227, 1.379), (.226, 1.352), (.137, 1.354)], "glow", .018, .0285, 3),
+            stroke("trim_low", [(.383, 1.150), (.366, 1.112), (.312, 1.082), (.309, 1.094)], "glow", .0042, .0225, .003),
+            stroke("brow_led", [(.082, 1.361), (.068, 1.361)], "glow", .003, .032, .0015),
+            stroke("line_a", [(.163, 1.334), (.124, 1.294), (.073, 1.294), (.0557, 1.274)], "glow", .0028, .0125),
+            stroke("tick_a", [(.201, 1.332), (.1756, 1.303)], "amber"), stroke("tick_b", [(.1816, 1.332), (.156, 1.303)], "amber"),
+            stroke("line_b", [(.300, 1.312), (.357, 1.299), (.363, 1.276)], "amber"), stroke("tick_c", [(.350, 1.290), (.338, 1.292)], "amber"),
+            stroke("line_c", [(.356, 1.172), (.327, 1.152), (.314, 1.126), (.278, 1.110)], "amber"),
+            stroke("tick_d", [(.2627, 1.118), (.250, 1.095)], "amber"),
+            # こめかみの金具。白い六角、暗い差し込み、細い光
+            side("bracket", [(350, 692), (430, 645), (560, 648), (560, 822), (432, 822), (350, 772)], .026, "shell", .406, .30, bevel=.006, top=.93),
+            side("bracket_in", [(416, 700), (446, 684), (540, 684), (540, 782), (446, 782), (416, 752)], .009, "slate", .4305, .30, bevel=.004, top=.90),
+            side("bracket_slot", [(454, 708), (462, 708), (462, 756), (454, 756)], .002, "dark", .4405, .30, bevel=0),
+            side("bracket_led", [(369, 703), (384, 703), (384, 760), (369, 760)], .003, "glow", .4175, .30, bevel=0)]
+    made += half + mirror(half)
+    made.append(stroke("nose_line", [(-.0685, 1.158), (-.0445, 1.178), (.0445, 1.178), (.0685, 1.158)], "amber", .0026))
+    return made
+
+
+# ---------- ヘッドセット ----------
+
+def headset():
+    C, X = V((.394, .048, 1.193)), V((1, 0, 0))
+
+    def arc(name, r, x, a0, a1, w, key, n=11):
+        p = [C + V((x, r * math.cos(t), r * math.sin(t))) for t in (math.radians(a0 + (a1 - a0) * i / n) for i in range(n + 1))]
+        return sweep(name, p, rect(w, .003), key, [X] * len(p))
+
+    def on_skull(y, z, lift):
+        w, f, b = (abs(v) * PX for v in look(SKULL_T, 997 - z / PX))
+        x = w * max(0, 1 - (abs(y - (b - f) / 2) / ((b + f) / 2)) ** ROUND) ** (1 / ROUND)
+        p, e = V((x, y, z)), .004
+        n = V([skull_in(p + d) - skull_in(p - d) for d in (V((e, 0, 0)), V((0, e, 0)), V((0, 0, e)))]).normalized()
+        return p + n * lift, n
+
+    half = [
+        lathe("cushion", [(.112, 0), (.1285, .008), (.1285, .034), (.121, .044), (.106, .046)], "dark", C, X, 24),
+        lathe("ring", [(.1045, .042), (.1045, .062), (.099, .073), (.084, .076), (.079, .068)], "shell", C, X, 24),
+        lathe("dial", [(.0775, .064), (.0775, .078), (.072, .083), (.052, .083), (.049, .080)], "dark", C, X, 20),
+        arc("cup_led_a", .1095, .0455, 108, 200, .0036, "glow"), arc("cup_led_b", .1095, .0455, 212, 318, .0036, "glow"), arc("cup_led_c", .1095, .0455, -28, -4, .0036, "glow", 4),
+        # 中心から右上へのびる白いつまみ
+        side("pointer", [(650, 790), (662, 762), (728, 678), (790, 722), (712, 812), (684, 822), (660, 812)], .013, "shell", C.x + .080, bevel=.004, top=.95),
+        side("pointer_slot", [(728, 706), (748, 684), (764, 696), (744, 738), (726, 730)], .0025, "steel", C.x + .0925, bevel=0),
+        side("pointer_led", [(668, 784), (682, 776), (694, 788), (680, 802)], .003, "glow", C.x + .0925, bevel=0),
+        side("notch", [(724, 622), (752, 612), (802, 650), (788, 676)], .058, "dark", C.x + .022, bevel=.003),
+        side("notch_low", [(728, 834), (742, 826), (756, 838), (742, 852)], .004, "dark", C.x + .083, bevel=.001),
+        # つり下げの留め具
+        side("yoke", [(592, 566), (686, 554), (700, 612), (596, 626)], .034, "slate", C.x + .008, 0, .25, bevel=.005, top=.95),
+        side("yoke_in", [(618, 572), (668, 566), (658, 588), (630, 592)], .003, "dark", C.x + .044, 0, .25, bevel=0),
+        # アンテナ。暗い刃と、後ろの光る刃
+        side("ant_base", [(750, 592), (764, 548), (868, 396), (896, 394), (836, 546), (854, 592), (806, 634), (764, 622)], .024, "slate", .452, 0, -.12, bevel=.004, top=.96),
+        side("ant_glow", [(836, 548), (884, 384), (920, 334), (955, 350), (948, 384), (856, 580)], .014, "glow", .457, 0, -.12, bevel=.004, top=.94),
+        bolt((.476, *S(793, 584)), X, .010), bolt((.480, *S(793, 584)), X, .005, "dark"),
+    ]
+    tube = [(.446, *S(862, 618)), (.447, *S(896, 650)), (.446, *S(900, 690)), (.440, *S(876, 726)), (.434, *S(846, 736))]
+    half += [sweep("cable", curve(tube, 4), circle(.0082, 7), "tube", [X] * 17),
+             lathe("cable_cap", [(.012, -.008), (.013, .010), (.010, .014)], "steel", tube[0], V(tube[1]) - V(tube[0]), 10),
+             lathe("cable_cap", [(.012, -.010), (.013, .010), (.010, .014)], "steel", tube[-1], V(tube[-2]) - V(tube[-1]), 10)]
+    # 頭の帯。留め具から耳の前の台まで
+    line = [on_skull(y, z, .001) for y, z in (S(645, 560), S(634, 520), S(626, 480), S(616, 440))]
+    half.append(sweep("strap", [p for p, _ in line], band(.030, .014), "ash", [n for _, n in line]))
+    # 台と、耳の中へ入る箱
+    p, n = on_skull(-.022, 1.480, -.004)
+    down = V((.70, .10, -.72))
+    half.append(slab("ear_plate", [(-.094, -.020), (-.080, -.050), (-.050, -.056), (.050, -.040), (.082, -.034), (.086, .036), (-.030, .044), (-.094, .036)], .021, "ash", p, n, down, bevel=.005, top=.94))
+    m = frame(n, down)
+    for u, v in ((-.076, -.030), (.066, -.022)):
+        half.append(bolt(p + m @ V((u, v, .020)), n, .0065))
+    # 箱。窓は正面でなく、外へ約 22 度向く。横から見ると、上面、窓、側面の 3 面が見える
+    hood = [(866, 262), (885, 236), (950, 201), (1012, 236), (1026, 262), (1004, 346), (975, 352)]
+    hn, hx = V((.376, -.927, 0)), V((.927, .376, 0))
+
+    def hooded(name, px, depth, key, lift, **k):
+        q = [V((x, (-25 + 26 * (u - 866) / 160) * PX, z)) for u, (x, z) in ((u, F(u, v)) for u, v in px)]
+        c = sum(q, V()) / len(q)
+        return slab(name, [((v - c).dot(hx), v.z - c.z) for v in q], depth, key, c + hn * lift, hn, hx, **k)
+
+    cx, cz = sum(x for x, _ in hood) / 7, sum(y for _, y in hood) / 7
+    inset = lambda k: [(cx + (x - cx) * k, cz + (y - cz) * k) for x, y in hood]
+    half.append(hooded("hood", hood, .044, "ash", -.044, bevel=.006, top=.93))
+    half.append(hooded("hood_rim", inset(.80), .002, "steel", -.0005, bevel=0))
+    half.append(hooded("hood_in", inset(.72), .002, "dark", .0005, bevel=0))
+    for k in range(3):
+        x, y = 944 - k * 12, 236 + k * 16
+        half.append(hooded("hood_led", [(x - 4, y - 3), (x, y - 7), (x + 48 - k * 6, y + 33 - k * 2), (x + 44 - k * 6, y + 38 - k * 2)], .002, "glow", .0020, bevel=0))
+    made = half + mirror(half)
+    # 頭頂の帯。耳の間だけに出す
+    top = []
+    for i in range(10):
+        a = math.radians(90 + (i / 9 - .5) * 47)
+        q = skull_at(V((math.cos(a), .03, math.sin(a))))
+        top.append((q, V((q.x * .9, 0, q.z - 1.20)).normalized()))
+    made.append(sweep("top_band", [q + u * .001 for q, u in top], [(-.028, 0), (-.028, .015), (-.022, .022), (.022, .022), (.028, .015), (.028, 0)], "slate", [u for _, u in top]))
+    # マイクは左だけ
+    arm = [(.414, *S(536, 926)), (.408, *S(508, 962)), (.385, *S(456, 1004)), (.352, *S(396, 1028))]
+    a, d = V((.356, *S(402, 1028))), V((-.058, -.062, .002))
+    made += [side("mic_mount", [(520, 906), (556, 884), (600, 936), (560, 966)], .030, "dark", C.x + .004, bevel=.004),
+             lathe("mic_joint", [(.016, -.014), (.019, -.010), (.019, .014), (.014, .020)], "slate", arm[0], V(arm[1]) - V(arm[0]), 12),
+             sweep("mic_arm", curve(arm, 4), circle(.0105, 6), "dark"),
+             lathe("mic", [(.012, 0), (.0195, .005), (.0205, .010), (.0205, .058), (.015, .066)], "slate", a, d, 14),
+             lathe("mic_led", [(.0208, .015), (.0215, .016), (.0215, .0185), (.0208, .0195)], "amber", a, d, 14)]
+    return made
+
+
+# ---------- バックパック ----------
+
+Q = lambda u, v: ((675 - u) / 2335, (2160 - v) / 2335)  # 背中(5 倍)。(X, Z)
+T = lambda x, y: ((x - 1005) * PX, (972 - y) * PX)  # 横の元画像。(Y, Z)
+
+
+class Lean:
+    """横から見た斜めの面。元画像の 2 点を通る。高さから奥行きを出す。"""
+
+    def __init__(self, a, b):
+        (y0, z0), (y1, z1) = T(*a), T(*b)
+        self.k = (y1 - y0) / (z1 - z0)
+        self.c = y0 - self.k * z0
+
+    def __call__(self, z):
+        return self.c + self.k * z
+
+
+def wedge(name, near, far, lo, hi, key, bevel=.006, conv=Q):
+    """体側と外側で、輪郭も傾きも違う箱。near と far は同じ数の点。"""
+    bm = bmesh.new()
+    lower = [bm.verts.new((x, lo(z), z)) for x, z in (conv(*q) for q in near)]
+    upper = [bm.verts.new((x, hi(z), z)) for x, z in (conv(*q) for q in far)]
+    bm.faces.new(lower)
+    bm.faces.new(upper[::-1])
+    n = len(near)
+    for i in range(n):
+        bm.faces.new((lower[i], upper[i], upper[(i + 1) % n], lower[(i + 1) % n]))
+    bmesh.ops.recalc_face_normals(bm, faces=bm.faces)
+    if bevel:
+        bmesh.ops.bevel(bm, geom=bm.edges[:], offset=bevel, segments=1, profile=.6, affect="EDGES", clamp_overlap=True)
+    return obj(name, bm, key, 50, weighted=True)
+
+
+def backpack(trunk):
+    inner, back = Lean((1090, 585), (1107, 710)), Lean((1135, 590), (1157, 665))  # 羽の体側と外側
+    ridge = Lean((1155, 597), (1176, 662))  # 中央の板の外側
+
+    def on(face, name, px, depth, key, lift=0.0, conv=Q, **k):
+        """傾いた面に貼る板。"""
+        p = [conv(*q) for q in px]
+        cx, cz = center(p)
+        n = V((0, 1, -face.k)).normalized()
+        return slab(name, [(cx - a, (b - cz) * math.hypot(1, face.k)) for a, b in p], depth, key, V((cx, face(cz), cz)) + n * lift, n, (-1, 0, 0), **k)
+
+    near = [(492, 190), (335, 215), (298, 250), (258, 580), (213, 700), (240, 815), (330, 845), (508, 845)]
+    far = [(492, 235), (384, 262), (366, 300), (328, 600), (292, 632), (300, 655), (470, 728), (508, 742)]
+    half = [
+        wedge("wing", near, far, inner, back, "shell", .006),
+        wedge("harness", [(486, 212), (335, 236), (292, 290), (262, 600), (236, 700), (262, 838), (330, 858), (500, 858)], [(486, 212), (335, 236), (292, 290), (262, 600), (236, 700), (262, 838), (330, 858), (500, 858)],
+              Lean((1074, 580), (1094, 712)), Lean((1093, 585), (1110, 710)), "dark", .004),
+        on(back, "vent", [(414, 322), (492, 296), (496, 522), (404, 468)], .005, "slate", -.001, bevel=.002),
+        on(back, "vent_in", [(432, 334), (490, 314), (492, 502), (424, 458)], .002, "dark", .0035, bevel=0),
+    ]
+    for k in range(3):
+        half.append(on(back, "vent_bar", [(438, 352 + k * 44), (446, 340 + k * 44), (490, 372 + k * 44), (490, 394 + k * 44)], .003, "steel", .0050, bevel=0))
+    for k in range(2):
+        half.append(on(back, "slot", [(350, 560 + k * 34), (358, 552 + k * 34), (440, 592 + k * 34), (434, 602 + k * 34)], .0015, "slate", .0002, bevel=0))
+    half.append(slab("tag", rect(.0145, .0070), .0015, "slate", (.112, .2335, .8262), (0, .35, .94), (1, 0, 0), bevel=0))
+    # 下の面。噴射口が出る、暗いくぼみ
+    low = [V((Q(*q)[0], f(Q(*q)[1]), Q(*q)[1])) for q, f in ((near[5], inner), (near[7], inner), (far[7], back), (far[5], back))]
+    m = sum(low, V()) / 4
+    n = (low[1] - low[0]).cross(low[3] - low[0]).normalized()
+    n = -n if n.z > 0 else n
+    ax = (low[1] - low[0]).normalized()
+    half.append(slab("jet_bay", [((q - m).dot(ax) * .82, (q - m).dot(n.cross(ax)) * .78) for q in low], .003, "dark", m, n, ax, bevel=0))
+    # 横の面。丸い溝と、光る管
+    corner = lambda q, face: V((Q(*q)[0], face(Q(*q)[1]), Q(*q)[1]))
+    a, b, c, d = corner(near[2], inner), corner(near[3], inner), corner(far[2], back), corner(far[3], back)
+    o, n = (a + b + c + d) / 4, ((c + d) - (a + b)).cross((b + d) - (a + c)).normalized()
+    n = n if n.x > 0 else -n
+    along = V((0, 1, 0)) - n * n.y
+    along.normalize()
+
+    def flank(x, y, lift=0.0):
+        """横の元画像の点を、羽の横の面へ写す。"""
+        q = V((0, *T(x, y)))
+        q.x = o.x - (n.y * (q.y - o.y) + n.z * (q.z - o.z)) / n.x
+        return q + n * lift
+
+    def capsule(name, rad, depth, key, lift, bevel=0):
+        e0, e1 = V((1113, 621)), V((1123, 657))
+        axis = (e1 - e0).normalized()
+        px = []
+        for e, base in ((e1, 0), (e0, math.pi)):
+            for i in range(7):
+                t = base + math.pi * (i / 6 - .5)
+                px.append(e + axis * rad * math.cos(t) + V((-axis.y, axis.x)) * rad * math.sin(t))
+        pts = [flank(*q) for q in px]
+        m, up = sum(pts, V()) / len(pts), n.cross(along)
+        return slab(name, [((q - m).dot(along), (q - m).dot(up)) for q in pts], depth, key, m + n * lift, n, along, bevel=bevel)
+
+    half += [capsule("groove", 17, .0055, "slate", -.001, .003), capsule("groove_in", 11.5, .002, "dark", .0035)]
+    path = [flank(1114, 624, -.004), flank(1114.5, 627, .022), flank(1118, 639, .034), flank(1121.5, 651, .022), flank(1122, 654, -.004)]
+    half += [sweep("pipe", curve(path, 3), circle(.0095, 7), "tube", [V((0, 1, 0))] * 13)]
+    for e in ((1114, 624), (1122, 654)):
+        half.append(lathe("pipe_cap", [(.0175, .003), (.0175, .010), (.0140, .015), (.0105, .015)], "slate", flank(*e), n, 12))
+    # 噴射口。首、筋の入った筒、太い口金、奥の光
+    a, d = V((.138, *T(1133, 685))), V((.24, .43, -.87)).normalized()
+    half += [lathe("jet_neck", [(.047, -.022), (.047, .002), (.040, .004)], "dark", a, d, 16),
+             lathe("jet", [(.037, .000), (.040, .006), (.040, .034), (.048, .038), (.050, .043), (.050, .072), (.047, .076), (.041, .076), (.036, .050)], "steel", a, d, 18),
+             lathe("jet_led", [(.0365, .056), (.020, .048)], "glow", a, d, 16)]
+    f = frame(d)
+    for k in range(12):
+        w = f @ V((math.cos(k * math.pi / 6), math.sin(k * math.pi / 6), 0))
+        half.append(slab("jet_rib", rect(.0026, .011), .0022, "dark", a + d * .021 + w * .0390, w, d.cross(w), bevel=0))
+    made = half + mirror(half)
+    core = [(383, 122), (402, 106), (588, 106), (607, 122), (598, 300), (560, 338), (578, 424), (548, 432), (530, 388), (460, 388), (442, 432), (412, 424), (430, 338), (392, 300)]
+    peak = [(418, 176), (430, 164), (560, 164), (572, 176), (564, 300), (544, 338), (556, 408), (544, 416), (526, 384), (464, 384), (446, 416), (434, 408), (446, 338), (426, 300)]
+    made += [
+        wedge("core_base", [(398, 150), (592, 150), (604, 440), (560, 542), (430, 542), (386, 440)], [(410, 190), (580, 190), (590, 432), (552, 534), (438, 534), (400, 432)], Lean((1090, 580), (1112, 712)), Lean((1141, 600), (1166, 682)), "dark", .006, R),
+        wedge("core", core, peak, Lean((1105, 575), (1140, 690)), ridge, "shell", .005, R),
+slab("cap", [T(*q) for q in [(1097, 580), (1103, 566), (1110, 566), (1142, 580), (1147, 592), (1120, 594)]], .104, "ash", (-.052, 0, 0), (1, 0, 0), (0, 1, 0), bevel=.006),
+        on(Lean((1141, 600), (1166, 682)), "core_led", [(640, 662), (712, 662), (706, 686), (646, 686)], .004, "glow", 0, bevel=0),
+        on(Lean((1141, 600), (1166, 682)), "grill", [(604, 784), (752, 784), (748, 880), (610, 880)], .010, "slate", -.004, bevel=.002),
+    ]
+    for k in range(4):
+        made.append(on(Lean((1141, 600), (1166, 682)), "grill_bar", [(618, 798 + k * 20), (738, 798 + k * 20), (738, 808 + k * 20), (618, 808 + k * 20)], .002, "dark", .0055, bevel=0))
+    lines = [on(ridge, "core_slit", [(608, 552), (624, 552), (624, 602), (608, 602)], .0025, "glow", 0, bevel=0),
+             on(ridge, "panel_line", [(566, 302), (622, 328), (622, 398), (574, 414), (574, 409), (617, 394), (617, 331), (566, 307)], .001, "slate", 0, bevel=0)]
+    made += lines + mirror(lines)
+    for s in (-1, 1):  # 肩ひも。体の表面に沿わせる
+        pts = []
+        for i in range(36):
+            t = 2 * math.pi * i / 36
+            if math.sin(t) > .15:  # 肩の上
+                goal = V((s * .135, 0, .76))
+                far = goal + V((0, math.cos(t), math.sin(t)))
+            else:  # 脇の下。横の見本の輪に合わせ、真横から体へ当てる
+                goal = V((0, .026 + .158 * math.cos(t), .732 + .144 * math.sin(t)))
+                far = goal + V((s * .6, 0, 0))
+            hit = trunk.ray_cast(far, (goal - far).normalized())[0]
+            pts.append(hit or trunk.find_nearest(goal + V((s * .10, 0, 0)))[0])
+        for _ in range(3):  # ならしては体の表面へ戻す
+            for _ in range(3):
+                pts = [(pts[i - 1] + pts[i] * 2 + pts[(i + 1) % 36]) / 4 for i in range(36)]
+            pts = [trunk.find_nearest(p)[0] for p in pts]
+        ups = [trunk.find_nearest(p)[1] for p in pts]
+        for _ in range(6):
+            pts = [(pts[i - 1] + pts[i] * 4 + pts[(i + 1) % 36]) / 6 for i in range(36)]
+            ups = [(ups[i - 1] + ups[i] * 2 + ups[(i + 1) % 36]).normalized() for i in range(36)]
+        made.append(sweep("strap", [p + u * .003 for p, u in zip(pts, ups)], [(-.024, 0), (-.023, .013), (-.016, .010), (.016, .010), (.023, .013), (.024, 0)], "dark", ups, True))
+        # 留め具。横の見本の位置に、いちばん近い点へ付ける
+        for x, y, w, h, key in ((956, 657, .030, .012, "ash"), (1080, 684, .030, .014, "ash"), (948, 609, .022, .018, "ash")):
+            at = V(T(x, y))
+            i = min((i for i in range(36)), key=lambda i: (V((pts[i].y, pts[i].z)) - at).length + (9 if abs(pts[i].x) < .05 else 0))
+            side_ = (pts[(i + 1) % 36] - pts[i - 1]).cross(ups[i])
+            made.append(slab("clip", octo(w, h, .004), .010, key, pts[i] + ups[i] * .010, ups[i], side_, bevel=.003))
+            if y == 609:
+                made.append(slab("clip_led", rect(.008, .006), .002, "tube", pts[i] + ups[i] * .0195, ups[i], side_, bevel=0))
+    return made
+
+
+# ---------- 尻尾 ----------
+
+TAIL = [V((0, .232, .415)), V((0, .290, .415)), V((-.026, .381, .293)), V((-.086, .460, .193)), V((-.203, .589, .161)), V((-.320, .690, .178))]
+
+
+def tail():
+    """節ごとに分けて返す。0 は付け根、1〜4 は関節から先。"""
+    p, Y = TAIL, V((0, 1, 0))
+    parts = [[lathe("root", [(.060, -.03), (.074, -.016), (.075, .004), (.069, .013), (.060, .015), (.055, .006)], "slate", p[0], Y, 28),
+              lathe("root_in", [(.056, -.01), (.056, .004), (.040, .002)], "dark", p[0], Y, 24),
+              lathe("root_core", [(.030, 0), (.028, .040)], "steel", p[0], Y, 14)]]
+    for i in range(1, 5):
+        a, b = p[i], p[i + 1]
+        d, L = (b - a).normalized(), (b - a).length
+        hinge = d.cross(V((0, 0, 1))).normalized()
+        up = hinge.cross(d)
+        r = .0345 - .0018 * i
+        g = [lathe("drum", [(r * .82, -.034), (r, -.030), (r, .030), (r * .82, .034)], "slate", a, hinge, 18)]
+        for q in (hinge, -hinge):
+            g.append(lathe("cap", [(r * .66, .032), (r * .66, .037), (r * .52, .037), (r * .50, .0345), (r * .32, .0345), (r * .30, .038)], "steel", a, q, 14))
+        g.append(lathe("core", [(.021, 0), (.021, L * .98 if i < 4 else .09)], "dark", a, d, 10))
+        lo, hi = r * .72, L - r * .92
+        if i < 4:
+            for k in (1, -1):  # 上下 2 枚の白い殻。間に光がのぞく
+                shell = [(-.034, .0075), (.034, .0075), (.036, .017), (.024, .035), (-.024, .035), (-.036, .017)]
+                g.append(slab("shell", [(u, v * k) for u, v in shell], hi - lo, "shell", a + d * lo, d, hinge, bevel=.0045))
+            for q in (hinge, -hinge):
+                g.append(slab("led", rect((hi - lo) * .24, .0042), .004, "glow", a + d * (lo + hi) / 2 + q * .0215, q, d, bevel=0))
+        else:
+            g += [lathe("tip", [(.028, .018), (.037, .028), (.0405, .044), (.0405, .104), (.036, .114), (.034, .118), (.031, .114)], "slate", a, d, 20),
+                  lathe("tip_ring", [(.0412, .096), (.0418, .098), (.0418, .102), (.0412, .104)], "steel", a, d, 20),
+                  lathe("tip_led", [(.0305, .113), (.026, .122), (.012, .126)], "glow", a, d, 16)]
+            for q in (up, hinge, -hinge):
+                g.append(slab("tip_bar", rect(.018, .0042), .004, "glow", a + d * .068 + q * .0395, q, d, bevel=0))
+        parts.append(g)
+    return parts
+
+
+# ---------- 手首 ----------
+
+def cuff(s):
+    """手首にまたがる鞍形の板。向こう側も同じ形。"""
+    zc = .778
+
+    def saddle(name, r, t, grow, key):
+        rows = [(8, .439, .510), (26, .432, .520), (40, .412, .534), (47, .385, .578), (66, .372, .583), (90, .370, .583)]
+        rows += [(180 - a, x0, x1) for a, x0, x1 in rows[-2::-1]]
+        bm, up, lo = bmesh.new(), [], []
+        for k, (a, x0, x1) in enumerate(rows):
+            a = math.radians(a + (-6 if k == 0 else 6 if k == len(rows) - 1 else 0) * (grow > 0))
+            x0, x1 = x0 - grow, x1 + grow
+            for out, rr, e in ((up, r + t, .004), (lo, r, 0)):
+                out.append([bm.verts.new((s * (x0 + e + (x1 - x0 - 2 * e) * j / 3), -rr * math.cos(a), zc + rr * math.sin(a))) for j in range(4)])
+        for g in (up, lo):
+            for p, q in zip(g, g[1:]):
+                for j in range(3):
+                    bm.faces.new((p[j], p[j + 1], q[j + 1], q[j]))
+        ring = lambda g: g[0] + [x[-1] for x in g[1:]] + g[-1][-2::-1] + [x[0] for x in g[-2:0:-1]]
+        p, q = ring(up), ring(lo)
+        for i in range(len(p)):
+            bm.faces.new((p[i], p[(i + 1) % len(p)], q[(i + 1) % len(p)], q[i]))
+        return obj(name, bm, key, 40)
+
+    loop, ups = [], []
+    for i in range(28):
+        t = 2 * math.pi * i / 28
+        u = V((0, math.cos(t), math.sin(t)))
+        loop.append(V((s * .474, u.y * .0765, zc + u.z * .0755)))
+        ups.append(u)
+    made = [sweep("band", loop, [(-.033, 0), (-.033, .009), (-.026, .0105), (.026, .0105), (.033, .009), (.033, 0)], "dark", ups, True),
+            saddle("saddle_under", .078, .013, .008, "dark"), saddle("saddle", .090, .012, 0, "shell")]
+    for q in (-1, 1):  # 留め金と、板の切れ込み
+        for x, y, w, h in ((.474, .772, .036, .004), (.474, .744, .036, .004), (.440, .758, .004, .018), (.508, .758, .004, .018)):
+            made.append(slab("buckle", rect(w, h), .007, "steel", (s * x, q * .0855, y), (0, q, 0), (-q, 0, 0), bevel=.0015))
+        for x, k in ((.460, 1), (.489, -1)):
+            made.append(slab("groove", [(-.0015 + k * .005, -.009), (.0015 + k * .005, -.009), (.0015 - k * .003, .009), (-.0015 - k * .003, .009)], .002, "slate", (s * x, q * .0955, .815), (0, q, .40), (s, 0, 0), bevel=0))
+    return made
+
+
+def holo():
+    c, U = V((.503, 0, .864)), V((0, 0, 1))
+    ring = lambda r, h=.088: [c + V((r * math.cos(t), r * math.sin(t), h)) for t in (2 * math.pi * i / 32 for i in range(32))]
+    up = [U] * 32
+    return cuff(1) + [
+        lathe("emitter", [(.069, -.012), (.067, .006), (.055, .026), (.049, .029), (.045, .024)], "slate", c, U, 26),
+        lathe("emitter_led", [(.0455, .023), (.036, .0265)], "glow", c, U, 24),
+        lathe("holo_cone", [(.042, .030), (.095, .086)], "holo", c, U, 32, False),
+        lathe("holo_disc", [(.095, .0868), (.004, .0868)], "holo", c, U, 32, False),
+        sweep("holo_ring", ring(.097), rect(.0020, .0010), "glow", up, True),
+        sweep("holo_mid", ring(.052), rect(.0010, .0008), "glow", up, True),
+        sweep("holo_core", ring(.020), rect(.0045, .0008), "glow", up, True),
+        slab("emitter_slot", rect(.013, .006), .005, "glow", (.503, -.0640, .872), (0, -1, .35), (1, 0, 0), bevel=.001),
+        slab("plate_led", rect(.010, .0035), .003, "glow", (.405, -.050, .868), (0, -.55, 1), (1, 0, 0), bevel=0)]
+
+
+def blade():
+    w = dict(conv=W)
+    return cuff(-1) + [
+        front("block", [(500, 205), (560, 196), (632, 196), (672, 246), (664, 262), (500, 262)], .056, "slate", .022, bevel=.004, **w),
+        front("barrel", [(328, 164), (505, 144), (520, 194), (350, 208)], .050, "slate", .018, bevel=.005, top=.92, **w),
+        front("casing", [(500, 146), (520, 138), (684, 129), (770, 214), (764, 224), (690, 240), (632, 192), (506, 190)], .068, "dark", .028, bevel=.006, top=.93, **w),
+        front("casing_led", [(668, 166), (686, 160), (718, 198), (712, 208), (700, 208)], .003, "glow", -.0405, bevel=0, **w),
+        front("mark", [(568, 230), (612, 228), (612, 246), (568, 248)], .002, "dark", -.034, bevel=0, **w),
+        front("blade", [(45, 202), (330, 184), (500, 204), (500, 250), (182, 275), (128, 262)], .012, "edge", .001, bevel=.004, **w),
+        front("blade_core", [(122, 204), (330, 196), (496, 210), (496, 236), (188, 246)], .016, "glow", .003, bevel=.002, **w)]
+
+
+# ---------- 書き出し ----------
+
+def join(objs, name):
+    """1 つの部品にまとめる。材質は 1 種類につき 1 つになる。"""
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.context.view_layer.objects.active = objs[0]
+    bpy.ops.object.join()
+    o = bpy.context.view_layer.objects.active
+    o.name = o.data.name = name
+    return o
+
+
+def shade(o, reach=.22, samples=72):
+    """くぼみの陰を、頂点の色として焼き込む。"""
+    me, tree = o.data, tree_of(o)
+    golden, dirs, value = math.pi * (3 - math.sqrt(5)), [], []
+    for i in range(samples):
+        z = 1 - 2 * (i + .5) / samples
+        r = math.sqrt(1 - z * z)
+        dirs.append(V((r * math.cos(golden * i), r * math.sin(golden * i), z)))
+    for v in me.vertices:
+        hit = total = 0
+        for d in dirs:
+            w = d.dot(v.normal)
+            if w > 0:
+                total += w
+                h = tree.ray_cast(v.co + v.normal * .006, d, reach)
+                hit += w * (1 - h[3] / reach) if h[0] else 0
+        value.append(1 - .62 * hit / max(total, 1e-6))
+    near = [[] for _ in me.vertices]
+    for e in me.edges:
+        a, b = e.vertices
+        near[a].append(b)
+        near[b].append(a)
+    for _ in range(3):
+        value = [(x + sum(value[j] for j in near[i])) / (len(near[i]) + 1) for i, x in enumerate(value)]
+    col = me.color_attributes.new("Color", "FLOAT_COLOR", "POINT")
+    for i, x in enumerate(value):
+        col.data[i].color = (x, x, x, 1)
+
+
+def export(name, objs):
+    bpy.ops.object.select_all(action="DESELECT")
+    for o in objs:
+        o.select_set(True)
+    bpy.ops.export_scene.gltf(filepath=f"{OUT}/{name}.glb", export_format="GLB", use_selection=True, export_apply=False, export_yup=True,
+                              export_vertex_color="ACTIVE", export_all_vertex_colors=False, export_animations=False, export_extras=True, export_influence_nb=4)
+
+
+def shift(o, by):
+    o.data.transform(Matrix.Translation(-by), shape_keys=True)
+
+
+bpy.ops.wm.read_factory_settings(use_empty=True)
+os.makedirs(OUT, exist_ok=True)
+skull = head()
+# 口の段差を平らにする変形。プリントの口が「ω」でない表情で使う
+skull.shape_key_add(name="Basis")
+flat = skull.shape_key_add(name="mouth_flat")
+for v, k in zip(skull.data.vertices, flat.data):
+    x, y, z = v.co
+    if y < -.05 and abs(x) < .13 and .90 < z < 1.12:
+        k.co.y -= (relief(x, z, 1) - relief(x, z)) * step(-.05, -.22, y)
+trunk, belly = body()
+trunk_tree = tree_of(trunk)
+gear = {
+    "visor_cyber_01": (visor(), "socket_face_eyes"),
+    "headset_cyber_01": (headset(), "socket_head_top"),
+    "backpack_jet_01": (backpack(trunk_tree), "socket_back"),
+    "wrist_holo_01": (holo(), "socket_hand_L"),
+    "wrist_blade_01": (blade(), "socket_hand_R"),
+}
+links = tail()
+shade(skull)
+shade(trunk)
+shift(skull, NECK)
+marks = [socket(n, None, SOCKET[n] - NECK) for n in RIG["modularSlots"]["head"]["sockets"]]
+export("head_cyber_cat_01", [skull] + marks)
+for m in marks:
+    bpy.data.objects.remove(m)
+arm = armature()
+for o in (trunk, belly):
+    weigh(o)
+    o.parent = arm
+    o.modifiers.new("armature", "ARMATURE").object = arm
+marks = [socket(n, arm) for n in RIG["modularSlots"]["body"]["sockets"]]
+export("body_cyber_cat_01", [arm, trunk, belly] + marks)
+for name, (parts, at) in gear.items():
+    o = join(parts, name)
+    shift(o, SOCKET[at])
+    if name.startswith("visor"):
+        o["occludesFaceDecal"] = True
+    export(name, [o])
+# 尻尾は、関節を原点にした節を親子でつなぐ
+chain, base = [], SOCKET["socket_tail"]
+for i, g in enumerate(links):
+    o = join(g, f"tail_{i:02d}" if i else "tail_mech_01")
+    at = TAIL[i] if i else base
+    shift(o, at)
+    if i:
+        o.parent = chain[-1]
+        o.location = at - (TAIL[i - 1] if i > 1 else base)
+    chain.append(o)
+export("tail_mech_01", chain)
+print("EXPORTED")

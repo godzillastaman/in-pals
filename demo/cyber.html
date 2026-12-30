@@ -1,0 +1,62 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width">
+<title>Cyberkemono 試作</title>
+<style>body{margin:0;background:#dcdddd}#stage{width:100vw;height:100vh}canvas{display:block;width:100%;height:100%}</style>
+<div id="stage"></div>
+<script type="module">
+  import { createViewer } from './cyber/viewer.js';
+  import * as THREE from 'three';
+  const v = (window.cyber = await createViewer(document.getElementById('stage'), '/drafts/cyber/models.json'));
+  // 三面図と同じ画角で 1 枚ずつ見る。sheet(角度, 中心x, 中心y, 高さ m)
+  v.view = (deg, x, y, h, ortho = true) => {
+    const a = innerWidth / innerHeight, c = new THREE.OrthographicCamera(-h * a / 2, h * a / 2, h / 2, -h / 2, 0.1, 20), r = deg * Math.PI / 180;
+    c.position.set(Math.sin(r) * 8, y, Math.cos(r) * 8);
+    c.lookAt(0, y, 0);
+    c.translateX(x);
+    v.sheet = c;
+  };
+  // #visor と #print は、表情 16 種を一覧にする
+  if (/^#(visor|print)/.test(location.hash)) {
+    const { FACES } = await import('./cyber/viewer.js'), visor = location.hash === '#visor';
+    v.paused = true;
+    v.play('');
+    v.show(0, visor);
+    v.renderer.setPixelRatio(1);
+    v.renderer.setSize(480, 270, false);
+    const a = 480 / 270, h = visor ? 0.56 : 0.72, c = new THREE.OrthographicCamera(-h * a / 2, h * a / 2, h / 2, -h / 2, 0.1, 20);
+    c.position.set(0, visor ? 1.2 : 1.14, 8);
+    v.sheet = c;
+    const all = Object.assign(document.createElement('canvas'), { width: 1920, height: 1080 }), g = all.getContext('2d');
+    g.fillStyle = '#dcdddd';
+    g.fillRect(0, 0, 1920, 1080);
+    v.eyes.pointer = [0, 0];
+    v.eyes.nextBlink = v.face.next = 99;
+    v.mixer.update(0);
+    FACES.forEach((name, i) => {
+      v.express(name);
+      for (let k = 0; k < 70; k++) { v.eyes.update(1 / 60, 1 + k / 60); v.face.update(1 / 60, 1 + k / 60); }
+      if (!visor) for (let k = 0; k < 20; k++) { v.face.show(name); v.face.hold = 0; v.face.next = 99; v.face.mood = name.startsWith('talk') ? 'idle' : name; const u = v.face.update; u.call(v.face, 1 / 60, 1); if (name.startsWith('talk')) v.face.show(name); }
+      v.renderer.render(v.scene, c);
+      g.drawImage(v.renderer.domElement, (i % 4) * 480, (i >> 2) * 270);
+    });
+    v.renderer.setAnimationLoop(null);
+    document.body.replaceChildren(all);
+    all.style.height = 'auto';
+  }
+  // #sheet は三面図と同じ構図で止める
+  if (/^#(sheet|bare)/.test(location.hash)) {
+    if (/^#bare/.test(location.hash)) v.gear.forEach((_, i) => v.show(i, false));
+    v.paused = true;
+    v.play('');
+    if (location.hash === '#bare') v.face.mesh.visible = false;
+    v.eyes.pointer = [0, 0];
+    v.eyes.nextBlink = 99;
+    for (let i = 0; i < 90; i++) { v.eyes.update(1 / 60, 0); v.face.update(1 / 60, 0); v.mixer.update(1 / 60); }
+    v.renderer.setPixelRatio(1);
+    v.renderer.setSize(innerWidth, innerHeight, false);
+    v.draw = v.drawSheet;
+  }
+</script>
+</html>
