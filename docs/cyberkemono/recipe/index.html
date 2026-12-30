@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <title>サイバーネコの作り方</title>
-<meta name="claude:search" content="白いネコのロボット風3Dキャラクターの制作レシピ。回して見られる3Dモデルと15秒の動画に、分解、面の線、骨、動き、表情の切り替えが付く。寸法、耳の断面、材質、骨、素体とバイザーの表情 16 種ずつ、尻尾の式、検査の条件、弱点を順に載せる。薄い灰色の地に水色と橙色。3DCG、Blender、glTF、キャラクターモデリングの技術資料。">
+<meta name="claude:search" content="白いネコのロボット風3Dキャラクターの制作レシピ。回して見られる3Dモデルと15秒の動画に、動画とレシピの md のダウンロード、分解、面の線、骨、動き、表情の切り替えが付く。寸法、耳の断面、材質、骨、素体とバイザーの表情 16 種ずつ、尻尾の式、検査の条件、弱点を順に載せる。薄い灰色の地に水色と橙色。3DCG、Blender、glTF、キャラクターモデリングの技術資料。">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Zen+Kaku+Gothic+New:wght@400;500;700;900&display=swap">
 <style>
@@ -63,7 +63,8 @@ details pre{max-height:70vh;overflow:auto}
   <div class="top"><h1>サイバーネコの作り方</h1>
   <p>三面図 1 枚を寸法の元にして、Blender の Python だけで形を作りました。スカルプトも、3D 生成 AI も使っていません。このページの数値とスクリプトで、同じものを作り直せます。</p></div>
   <div id="stage" role="img" aria-label="回して見られるネコの3Dモデル"><div id="wait">モデルを読み込んでいます</div></div>
-  <div class="ctl"><b>動き(目と尻尾も変わる。カーソルを目で追う)</b><div class="bar" id="motion"></div>
+  <div class="ctl"><div class="bar" id="save"><button type="button" id="save-video" hidden>動画をダウンロード(mp4、4 MB)</button><button type="button" id="save-md" hidden>レシピをダウンロード(md)</button><button type="button" id="copy-md">レシピの md をコピー</button></div><p id="save-note" role="status"></p>
+  <b>動き(目と尻尾も変わる。カーソルを目で追う)</b><div class="bar" id="motion"></div>
   <b>表情(バイザーを外すと、素体のプリントに替わる)</b><div class="bar" id="face"></div>
   <b>中を見る</b><div class="bar" id="look"></div><b>装備</b><div class="bar" id="gear"></div></div>
 </header>
@@ -73,7 +74,7 @@ details pre{max-height:70vh;overflow:auto}
   <h2>素体と装備は、9 つの部品に分かれている</h2>
   <p><span class="w">体だけが骨で変形します。頭と装備は変形しない部品で、体に置いた「ソケット」という目印に付けます。このため、装備を外しても体に穴は開かず、同じ骨組みの別の動物へ付け替えられる作りです(別の動物では、まだ試していません)。</span></p>
   <div class="scroll"><table class="stack"><thead><tr><th>部品</th><th>付ける場所</th><th>三角形</th><th>容量</th><th>中身</th></tr></thead><tbody id="parts"></tbody></table></div>
-  <figure><video src="turn.mp4" width="720" height="720" controls muted loop playsinline preload="metadata" aria-label="ネコを1周回し、動きと表情を切り替える15秒の動画" style="width:min(100%,560px);height:auto;display:block"></video><figcaption>今の状態の動画(15 秒、音なし)。1 周回しながら、動きと表情を切り替える</figcaption></figure>
+  <figure><video src="turn.mp4" width="1080" height="1080" controls muted loop playsinline preload="metadata" aria-label="ネコを1周回し、動きと表情を切り替える15秒の動画" style="width:min(100%,560px);height:auto;display:block"></video><figcaption>今の状態の動画(15 秒、音なし)。1 周回しながら、動きと表情を切り替える</figcaption></figure>
   <h3>工程</h3>
   <ol class="steps">
     <li><b>寸法を取る</b>三面図の 467 px を 1 m、足裏の y=972 px を高さ 0 とする。首の付け根が、骨組みの決まりの 0.869 m と合う縮尺。</li>
@@ -186,7 +187,7 @@ y = -0.412 * k * cos(u / 0.415)</code></pre>
 </section>
 
 <section id="material">
-  <h2>色は白、灰色 3 段、水色、橙色に絞る</h2>
+  <h2>色は白、灰色 4 段、水色、橙色に絞る</h2>
   <p><span class="w">画像は使わず、すべて単色の材質です。例外は、素体の顔のプリントと、目を動かせない環境のために入れた、笑った目の静止画 1 枚です。</span></p>
   <div class="scroll"><table class="stack"><thead><tr><th>名前</th><th>色</th><th>粗さ</th><th>金属</th><th>発光</th><th>使う場所</th></tr></thead><tbody id="mats"></tbody></table></div>
   <p>表示側は、部屋の映り込みの明るさ 0.54、主な光 0.8(左上の前)、後ろの光 1.05(右の奥)です。頬と首に落ちる水色は、強さ 0.05、届く距離 0.6 m の点光源 3 つで作っています。</p>
@@ -319,7 +320,7 @@ node scripts/validate.mjs demo/public/drafts/cyber/head_cyber_cat_01.glb</code><
   table('frame', ['', 'u', 'z', 'u', 'z'], [[0,1.386,0,1.343],[.1055,1.386,.1005,1.343],[.233,1.378,.212,1.34],[.518,1.337,.455,1.318],[.546,1.306,.47,1.296],[.528,1.166,.466,1.188],[.489,1.114,.436,1.143],[.277,1.042,.281,1.078],[.2,1.045,.205,1.082],[.06,1.118,.066,1.143],[0,1.123,0,1.148]].map((r, i) => [i + 1, ...r.map((v) => v.toFixed(3))]));
   $('frame').tHead.innerHTML = '<tr><th>点</th><th>外 u</th><th>外 z</th><th>内 u</th><th>内 z</th></tr>';
   $('mats').innerHTML = [
-    ['mat_skin','#f3f2f1',.58,0,0,'体、頭'],['mat_primary','#e0dfde',.66,0,0,'腹'],['mat_outfit_primary','#dfe2e6',.34,0,0,'白い外板'],['mat_outfit_accent','#4c5058',.5,.08,0,'ひも、台、くぼみ'],['mat_outfit_slate','#7b838f',.38,.35,0,'枠、関節'],['mat_outfit_steel','#b3b9c1',.3,.55,0,'ねじ、噴射口、留め金'],
+    ['mat_skin','#f3f2f1',.58,0,0,'体、頭'],['mat_primary','#e0dfde',.66,0,0,'腹'],['mat_outfit_primary','#dfe2e6',.34,0,0,'白い外板'],['mat_outfit_accent','#4c5058',.5,.08,0,'ひも、台、くぼみ'],['mat_outfit_slate','#7b838f',.38,.35,0,'枠、関節'],['mat_outfit_ash','#74777c',.46,.12,0,'耳の箱、留め具、バックパックのふた'],['mat_outfit_steel','#b3b9c1',.3,.55,0,'ねじ、噴射口、留め金'],
     ['mat_visor_screen','#0b1220',.24,0,'目の式','バイザーの画面'],['mat_emissive','#58d3e2',.35,0,.8,'光る線'],['mat_emissive_edge','#8ff1f8',.3,0,.55,'刃'],['mat_emissive_tube','#4fb9c9',.22,0,.28,'光る管'],['mat_emissive_amber','#ffb84a',.4,0,.9,'バイザーとマイクの橙色'],['mat_emissive_holo','#7feaf5',.4,0,.35,'ホログラム。不透明度 26%'],
   ].map(([n, c, ...r]) => row([`<code>${n}</code>`, `<span class="sw" style="background:${c}"></span>${c}`, ...r])).join('');
   table('bones', ['骨', 'x', 'y', 'z'], [['hips',0,.284,0],['spine',0,.4183,0],['chest',0,.6808,0],['head',0,.869,0],['UpperArm(左右)',.1484,.7747,0],['LowerArm',.3175,.7747,-.0097],['Hand',.4992,.7747,0],['UpperLeg',.1197,.3635,0],['LowerLeg',.1197,.2046,.0055],['Foot',.1197,.1017,-.013],['Toes',.1197,.0182,.0675]].map(([n, ...p]) => [n, ...p.map((v) => v.toFixed(4))]));
@@ -333,6 +334,31 @@ node scripts/validate.mjs demo/public/drafts/cyber/head_cyber_cat_01.glb</code><
     d.addEventListener('toggle', async () => { if (d.open && !d.done) { d.done = true; try { code.textContent = await (await fetch(file)).text(); } catch { code.textContent = '読み込めませんでした'; } } });
     b.onclick = () => navigator.clipboard.writeText(code.textContent).then(() => { b.textContent = '写しました'; }, () => { b.textContent = '写せませんでした'; });
     $('files').append(d);
+  }
+}
+</script>
+<script type="module">
+{
+  // 動画と md の保存。ダウンロードが使えない相手には、ボタンを出さない
+  const $ = (id) => document.getElementById(id), say = (t) => { $('save-note').textContent = t; };
+  $('copy-md').onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(await (await fetch('recipe.md')).text());
+      say('コピーしました。');
+    } catch { say('コピーできませんでした。'); }
+  };
+  const downloads = await window.claude?.use?.('downloads').catch(() => null);
+  if (downloads) for (const [id, file, filename] of [['save-video', 'turn.mp4', 'cyber-cat-15s.mp4'], ['save-md', 'recipe.md', 'cyber-cat-recipe.md']]) {
+    $(id).hidden = false;
+    $(id).onclick = async () => {
+      say('準備しています。');
+      try {
+        const res = await fetch(file);
+        if (!res.ok) throw new Error(res.status);
+        await downloads.save({ filename, data: await res.blob() });
+        say('');
+      } catch (e) { console.error(e); say('保存しませんでした。もう一度押すと、やり直せます。'); }
+    };
   }
 }
 </script>
