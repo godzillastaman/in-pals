@@ -3,7 +3,7 @@
 //   npm run cyber -- dog fox      選んだ頭だけ。cat を選ぶと、体と装備も作り直す
 //   npm run cyber -- seraph       装備の組 1 つ。ネコに付けて見本と比べ、12 体にも付けて見る
 //   npm run cyber -- --look dog   作り直さず、今ある GLB を検査して撮影する
-//   npm run cyber -- --clip-record   めり込みの記録(docs/cyberkemono/clip.json)を、今の値に書き直す
+//   npm run cyber -- --clip-record   めり込みの記録(docs/cyberkemono/clip.json)を、浅くなった値に下げる
 // Blender と Edge の場所は、環境変数 BLENDER と BROWSER で替えられる
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';

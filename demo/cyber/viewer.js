@@ -125,11 +125,11 @@ export async function createViewer(box, modelsUrl) {
   /** 横へ張り出す手首の装備は、腕を真横から動かすにつれて、腕輪ごと腕のまわりに回り、外へ傾く。2 つの角度(度)は、部品の swivel に書く */
   const swivel = () => [4, 5].forEach((i) => {
     const { scene: part } = gear[i], full = (part.userData.way ??= (() => { let a = [0, 0]; part.traverse((o) => { a = o.userData.swivel ?? a; }); return a; })());
-    if (!full[0]) return;
+    if (!full.some(Boolean)) return;
     chest.getWorldQuaternion(turnOf).invert().multiply(pal.getObjectByName(SOCKETS[i]).getWorldQuaternion(armOf));
     const down = THREE.MathUtils.radToDeg(along.set(1, 0, 0).applyQuaternion(turnOf).angleTo(RIGHT)); // 腕を真横へ伸ばした姿勢からの角度
-    const [roll, out] = full.map((a) => THREE.MathUtils.degToRad(a) * THREE.MathUtils.smoothstep(down, 8, 40));
-    part.rotation.set(roll, out, 0, 'ZYX');
+    const [roll, out, up = 0] = full.map((a) => THREE.MathUtils.degToRad(a) * THREE.MathUtils.smoothstep(down, 8, 40));
+    part.rotation.set(roll, out, up, 'ZYX');
   });
   let kind = 'cat';
   print.scene.visible = false; // バイザーを付けている間は、プリントを隠す

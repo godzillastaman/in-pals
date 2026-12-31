@@ -27,7 +27,7 @@ export function judge(rows, record) {
 export function writeRecord(rows, record) {
   const next = { ...record };
   for (const r of rows) {
-    if (r.mm > LIMIT[r.kind]) next[keyOf(r)] = Math.ceil(r.mm);
+    if (r.mm > LIMIT[r.kind]) next[keyOf(r)] = Math.min(next[keyOf(r)] ?? Infinity, Math.ceil(r.mm)); // 今ある記録は、下げるだけ
     else delete next[keyOf(r)];
   }
   writeFileSync(RECORD, `${JSON.stringify(Object.fromEntries(Object.entries(next).sort(([a], [b]) => (a < b ? -1 : 1))), null, 1)}\n`);

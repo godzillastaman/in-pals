@@ -831,6 +831,9 @@ SETS = {
         "visor_retro_cartridge_01": (retro_visor(), "socket_face_eyes"), "headset_retro_eq_01": (retro_headset(), "socket_head_top"), "backpack_retro_boombox_01": (retro_backpack(trunk), "socket_back"),
         "wrist_retro_turntable_01": (retro_turntable(), "socket_hand_L"), "wrist_retro_blaster_01": (retro_blaster(), "socket_hand_R")}, "tail_retro_jack_01", retro_tail(), .070),
 }
-SWIVEL = {"wrist_siege_crusher_01": [105, 25]}  # 腕を真横から動かしたときに、腕のまわりに回す角度と、外へ傾ける角度(度)。下あごが腹に当たらない向きにする
+# 腕を真横から動かしたときに、腕のまわりに回す角度、外へ傾ける角度、手の甲の側へ起こす角度(度)。止まった形は見本のまま
+SWIVEL = {"wrist_siege_crusher_01": [105, 25],  # 下あごが腹に当たらない向きに
+          "wrist_oni_shuriken_01": [22, 15, -13],  # 刃の輪の、体に近い側を逃がす
+          "wrist_retro_blaster_01": [12, 4]}  # 箱の後ろの角を、曲げた腕から逃がす
 TAIL_WAY = {"tail_seraph_stinger_01": {"lift": -1.0, "bend": .02}}  # 上へ巻いた尻尾を、頭の側へ曲げない。意味は tail-motion.js
 REPLACES_HAND = {"wrist_siege_saw_01", "wrist_siege_crusher_01", "wrist_retro_blaster_01"}  # 手の代わりに付く装備

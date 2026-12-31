@@ -284,7 +284,7 @@ y = -0.412 * k * cos(u / 0.415)
 - **目**: 画面の目は、左右で別の色にできます。80 年代は橙色と水色です。セラフィムは、片側をスコープにして、目を出しません。鬼の面には画面が無く、表情は変わりません。
 - **手**: 丸のこ、爪、連装の筒は、手の代わりに付きます。付けている間だけ、手を手首の中へ縮めます。
 - **尻尾**: どの組も関節は 4 つで、同じ計算で揺れます。長さの違いは、先端の位置と、床から上に保つ高さを部品に持たせて合わせます。
-- **体をよける動き**: 体の近くを通る装備は、動くときの曲がり方を部品に持たせます。セラフィムの尻尾は、頭の側へは曲がらず、外へ開きます。重機の爪は、腕を真横から動かすにつれて、腕輪ごと 105° 回り、25° 外へ傾きます。止まった形は、どちらも見本のままです。
+- **体をよける動き**: 体の近くを通る装備は、動くときの曲がり方を部品に持たせます。セラフィムの尻尾は、頭の側へは曲がらず、外へ開きます。重機の爪は、腕を真横から動かすにつれて、腕輪ごと 105° 回り、25° 外へ傾きます。鬼の手裏剣と 80 年代の連装の筒も、同じ仕組みで少しだけ回して傾けます。止まった形は、どれも見本のままです。
 - **光の輪**: 頭の高さを測り、耳や角の上まで上げます。
 
 形は `scripts/blender/cyber_gear.py`、部品の一覧と色は `demo/cyber/gear-sets.js` にあります。1 組だけ作り直して見本と比べるときは、`npm run cyber -- seraph` のように組の名前を付けます。
@@ -484,7 +484,7 @@ T ポーズですべての骨の回転を 0 にそろえています。そのた
 - ヒツジの毛とライオンのたてがみは、重機と 80 年代の頭の帯を一部隠す
 - イヌの耳は、80 年代の耳当てとアンテナに重なる
 - セラフィムの尻尾は、座ると床より 9 mm 下へ出る(検査の上限は 10 mm)
-- 動くと、装備が体や頭に入る場面がある。大きいのは、鬼の手裏剣が体に入る 129 mm(回る)と、80 年代の連装の筒が体に入る 108 mm(回る)
+- 動くと、装備が体や頭に入る場面がある。大きいのは、80 年代のターンテーブルの腕輪 102 mm とセラフィムの盾の腕輪 101 mm(どちらも座る)、セラフィムの刃 100 mm(回る)で、どれも自分の腕か体に重なる
 - 標準の装備でも、手がマイクに 25 mm 入る(喜ぶ)。腕を前へ出すと、肩ひもが腕に埋まる
 - 尻尾の左右は、背中の絵に合わせた。見本の正面の絵とは逆になる
 
@@ -3220,7 +3220,10 @@ SETS = {
         "visor_retro_cartridge_01": (retro_visor(), "socket_face_eyes"), "headset_retro_eq_01": (retro_headset(), "socket_head_top"), "backpack_retro_boombox_01": (retro_backpack(trunk), "socket_back"),
         "wrist_retro_turntable_01": (retro_turntable(), "socket_hand_L"), "wrist_retro_blaster_01": (retro_blaster(), "socket_hand_R")}, "tail_retro_jack_01", retro_tail(), .070),
 }
-SWIVEL = {"wrist_siege_crusher_01": [105, 25]}  # 腕を真横から動かしたときに、腕のまわりに回す角度と、外へ傾ける角度(度)。下あごが腹に当たらない向きにする
+# 腕を真横から動かしたときに、腕のまわりに回す角度、外へ傾ける角度、手の甲の側へ起こす角度(度)。止まった形は見本のまま
+SWIVEL = {"wrist_siege_crusher_01": [105, 25],  # 下あごが腹に当たらない向きに
+          "wrist_oni_shuriken_01": [22, 15, -13],  # 刃の輪の、体に近い側を逃がす
+          "wrist_retro_blaster_01": [12, 4]}  # 箱の後ろの角を、曲げた腕から逃がす
 TAIL_WAY = {"tail_seraph_stinger_01": {"lift": -1.0, "bend": .02}}  # 上へ巻いた尻尾を、頭の側へ曲げない。意味は tail-motion.js
 REPLACES_HAND = {"wrist_siege_saw_01", "wrist_siege_crusher_01", "wrist_retro_blaster_01"}  # 手の代わりに付く装備
 ```
@@ -4217,11 +4220,11 @@ export async function createViewer(box, modelsUrl) {
   /** 横へ張り出す手首の装備は、腕を真横から動かすにつれて、腕輪ごと腕のまわりに回り、外へ傾く。2 つの角度(度)は、部品の swivel に書く */
   const swivel = () => [4, 5].forEach((i) => {
     const { scene: part } = gear[i], full = (part.userData.way ??= (() => { let a = [0, 0]; part.traverse((o) => { a = o.userData.swivel ?? a; }); return a; })());
-    if (!full[0]) return;
+    if (!full.some(Boolean)) return;
     chest.getWorldQuaternion(turnOf).invert().multiply(pal.getObjectByName(SOCKETS[i]).getWorldQuaternion(armOf));
     const down = THREE.MathUtils.radToDeg(along.set(1, 0, 0).applyQuaternion(turnOf).angleTo(RIGHT)); // 腕を真横へ伸ばした姿勢からの角度
-    const [roll, out] = full.map((a) => THREE.MathUtils.degToRad(a) * THREE.MathUtils.smoothstep(down, 8, 40));
-    part.rotation.set(roll, out, 0, 'ZYX');
+    const [roll, out, up = 0] = full.map((a) => THREE.MathUtils.degToRad(a) * THREE.MathUtils.smoothstep(down, 8, 40));
+    part.rotation.set(roll, out, up, 'ZYX');
   });
   let kind = 'cat';
   print.scene.visible = false; // バイザーを付けている間は、プリントを隠す
