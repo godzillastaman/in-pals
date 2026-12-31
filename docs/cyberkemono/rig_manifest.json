@@ -73,7 +73,7 @@
     "accessoryMaxTris": 5000,
     "bodyMaxBytes": 2097152,
     "headMaxBytes": 150000,
-    "headMaxSizeMeters": { "width": 1.1, "height": 1.12, "depth": 0.88, "belowOrigin": 0.05 },
+    "headMaxSizeMeters": { "width": 1.25, "height": 1.12, "depth": 0.9, "belowOrigin": 0.05 },
     "accessoryMaxBytes": 819200,
     "neckBoundaryToleranceMeters": 0.015,
     "waistBoundaryToleranceMeters": 0.015,
