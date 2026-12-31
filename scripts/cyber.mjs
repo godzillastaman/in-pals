@@ -73,13 +73,13 @@ async function shoot() {
         request.on('end', () => {
           const body = Buffer.concat(chunks);
           if (name === 'end') end(body.toString());
-          else if (/^[a-z]+_(bare|around|faces|motion)$/.test(name)) writeFileSync(`${REPORT}/${name}.png`, body);
+          else if (/^[a-z]+_(bare|gear|around|faces|motion)$/.test(name)) writeFileSync(`${REPORT}/${name}.png`, body);
           response.end();
         });
       });
     },
   };
-  for (const a of kinds) for (const n of ['bare', 'around', 'faces', 'motion']) rmSync(`${REPORT}/${a}_${n}.png`, { force: true });
+  for (const a of kinds) for (const n of ['bare', 'gear', 'around', 'faces', 'motion']) rmSync(`${REPORT}/${a}_${n}.png`, { force: true });
   const server = await createServer({ root: 'demo', configFile: 'demo/vite.config.ts', logLevel: 'error', plugins: [receive], server: { host: '127.0.0.1', port: 5198, strictPort: false, hmr: false } });
   await server.listen();
   const browser = spawn(BROWSER, ['--headless=new', '--disable-extensions', '--no-first-run', `--user-data-dir=${resolve('build/cyber/edge-report')}`, '--remote-debugging-port=0', `${server.resolvedUrls.local[0]}cyber.html#report?${kinds.join()}`], { stdio: 'ignore' });
