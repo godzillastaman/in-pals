@@ -73,13 +73,13 @@ async function shoot() {
         request.on('end', () => {
           const body = Buffer.concat(chunks);
           if (name === 'end') end(body.toString());
-          else if (/^[a-z]+_(bare|around|faces)$/.test(name)) writeFileSync(`${REPORT}/${name}.png`, body);
+          else if (/^[a-z]+_(bare|around|faces|motion)$/.test(name)) writeFileSync(`${REPORT}/${name}.png`, body);
           response.end();
         });
       });
     },
   };
-  for (const a of kinds) for (const n of ['bare', 'around', 'faces']) rmSync(`${REPORT}/${a}_${n}.png`, { force: true });
+  for (const a of kinds) for (const n of ['bare', 'around', 'faces', 'motion']) rmSync(`${REPORT}/${a}_${n}.png`, { force: true });
   const server = await createServer({ root: 'demo', configFile: 'demo/vite.config.ts', logLevel: 'error', plugins: [receive], server: { host: '127.0.0.1', port: 5198, strictPort: false, hmr: false } });
   await server.listen();
   const browser = spawn(BROWSER, ['--headless=new', '--disable-extensions', '--no-first-run', `--user-data-dir=${resolve('build/cyber/edge-report')}`, '--remote-debugging-port=0', `${server.resolvedUrls.local[0]}cyber.html#report?${kinds.join()}`], { stdio: 'ignore' });
@@ -88,8 +88,9 @@ async function shoot() {
     setTimeout(() => fail(new Error('120 秒たっても、撮影が終わらない')), 120_000).unref();
   });
   try {
-    const said = await Promise.race([ended, failed]);
-    if (said !== 'ok') throw new Error(`撮影できない: ${said}`);
+    const said = JSON.parse(await Promise.race([ended, failed]));
+    if (said.error) throw new Error(`撮影できない: ${said.error}`);
+    return said.low;
   } finally {
     browser.kill();
     await server.close();
@@ -141,12 +142,16 @@ async function compare(kind, bare) {
   await sharp({ create: { width: left, height: 1126, channels: 3, background: '#222' } }).composite(parts).jpeg({ quality: 90 }).toFile(`${REPORT}/${kind}_compare.jpg`);
 }
 
-await shoot();
+const low = await shoot();
+say('動きごとの、いちばん低い点(mm。0 が床)');
+for (const [clip, parts] of Object.entries(low)) say(`  ${clip}: ${Object.entries(parts).map(([name, y]) => `${name} ${(y * 1000).toFixed(0)}`).join('、')}`);
+const sunk = Object.entries(low).filter(([, parts]) => Object.values(parts).some((y) => y < -0.01)).map(([clip]) => clip);
+if (sunk.length) say(`NG 床より 10 mm 以上、下へ出る動き: ${sunk.join('、')}`);
 say('輪郭の差(頭。467 px = 1 m)');
 for (const a of kinds) {
   say(a);
   await compare(a, `${REPORT}/${a}_bare.png`);
 }
-say(`画像: ${REPORT}/ の <名前>_compare.jpg(上が見本、下が今)と <名前>_around.png(上が全装備、下がヘッドセットだけ)、<名前>_faces.png(表情 16 種)`);
+say(`画像: ${REPORT}/ の <名前>_compare.jpg(上が見本、下が今)と <名前>_around.png(上が全装備、下がヘッドセットだけ)、<名前>_faces.png(表情 16 種)、<名前>_motion.png(動き 7 種)`);
 writeFileSync(`${REPORT}/report.txt`, `${log.join('\n')}\n`);
-process.exit(checked.code);
+process.exit(checked.code || (sunk.length ? 1 : 0));

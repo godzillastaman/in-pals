@@ -3,8 +3,11 @@
 import * as THREE from 'three';
 
 const LIMIT = 0.62;
+const FLOOR = 0.046; // 節の太さの分。節の中心を、床(高さ 0)からこれだけ上に保つ
+const TIP = new THREE.Vector3(-0.117, 0.017, -0.101); // 最後の関節から先端まで
 const q = new THREE.Quaternion(), dq = new THREE.Quaternion(), e = new THREE.Euler(0, 0, 0, 'YXZ');
 const at = new THREE.Vector3(), v = new THREE.Vector3(), push = new THREE.Vector3();
+const from = new THREE.Vector3(), way = new THREE.Vector3(), goal = new THREE.Vector3(), back = new THREE.Vector3(), turn = new THREE.Quaternion(), above = new THREE.Quaternion();
 
 /** 気分ごとの揺れ。横の幅、縦の幅、速さ、上げ具合 */
 export const SWAYS = {
@@ -67,6 +70,28 @@ export class TailMotion {
       j.yaw = THREE.MathUtils.clamp(j.yaw + j.vy * dt, -LIMIT, LIMIT);
       j.pitch = THREE.MathUtils.clamp(j.pitch + j.vp * dt, -LIMIT, LIMIT);
       j.node.quaternion.copy(j.rest).multiply(dq.setFromEuler(e2.set(j.pitch, j.yaw, 0)));
+    });
+    this.rest();
+  }
+
+  /** 床より下へ向かう節を、付け根の側から順に寝かせる。座ると腰が後ろへ倒れ、尻尾が真下を向くため */
+  rest() {
+    back.set(0, 1, -1).applyQuaternion(q); // 立っても座っても、水平の向きは体の後ろになる
+    back.setY(0).normalize();
+    this.joints.forEach(({ node }, i) => {
+      node.updateWorldMatrix(!i, true);
+      from.setFromMatrixPosition(node.matrixWorld);
+      const next = this.joints[i + 1]?.node;
+      way.copy(next ? goal.setFromMatrixPosition(next.matrixWorld) : goal.copy(TIP).applyMatrix4(node.matrixWorld)).sub(from);
+      const long = way.length(), y = Math.min(0.9, (FLOOR - from.y) / long);
+      way.divideScalar(long);
+      if (way.y >= y) return;
+      goal.copy(way).setY(0).addScaledVector(back, Math.min(1, (y - way.y) * 1.5)); // 深く沈むほど、後ろへ向ける
+      goal.normalize().multiplyScalar(Math.sqrt(1 - y * y)).setY(y);
+      node.parent.getWorldQuaternion(above);
+      turn.setFromUnitVectors(way, goal).multiply(above).premultiply(above.invert());
+      node.quaternion.premultiply(turn);
+      node.updateWorldMatrix(false, true);
     });
   }
 }

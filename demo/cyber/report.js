@@ -2,13 +2,56 @@
 import * as THREE from 'three';
 import { FACES } from './visor-eyes.js';
 
+const CLIPS = ['idle', 'walk', 'run', 'cheer', 'jump', 'sit', 'spin'];
+const at = new THREE.Vector3();
+/** 面の、いちばん低い点の高さ(m)。先に scene.updateMatrixWorld() を呼ぶ */
+function lowest(mesh) {
+  let y = Infinity;
+  for (let i = 0; i < mesh.geometry.attributes.position.count; i++) y = Math.min(y, mesh.getVertexPosition(i, at).applyMatrix4(mesh.matrixWorld).y);
+  return y;
+}
+
 const canvas = (w, h) => {
   const o = Object.assign(document.createElement('canvas'), { width: w, height: h });
   return [o, o.getContext('2d')];
 };
 const send = async (name, o) => fetch(`/report/${name}`, { method: 'POST', body: await new Promise((done) => o.toBlob(done)) });
 
+/** 動き 7 種を、通しで進める。1 秒 60 コマで 4 秒。画像は 8 コマずつ、いちばん低い点は 2 コマごとに測る */
+async function motions(v, kind, low) {
+  const S = 300, [sheet, g] = canvas(S * 8, S * CLIPS.length), c = new THREE.PerspectiveCamera(27, 1, 0.1, 20);
+  g.fillStyle = '#dcdddd';
+  g.fillRect(0, 0, S * 8, S * CLIPS.length);
+  v.renderer.setSize(S, S, false);
+  v.gear.forEach((_, i) => v.show(i, true));
+  c.position.set(3.4, 1.1, 3.4);
+  c.lookAt(0, 0.86, 0);
+  v.fixed = false; // 表情を、動きに合わせて変える
+  const meshes = {};
+  v.pal.traverse((o) => { if (o.isSkinnedMesh) meshes[o.skeleton.bones.some((b) => b.name === 'hips') ? '体' : '尻尾'] = o; });
+  for (const [r, clip] of CLIPS.entries()) {
+    v.play(''); // 前の動きと混ぜない
+    v.play(clip);
+    const floor = {};
+    for (let k = 0; k < 240; k++) {
+      v.eyes.nextBlink = 99;
+      v.step(1 / 60);
+      if (low && k % 2 === 0) {
+        v.scene.updateMatrixWorld(true);
+        for (const [name, mesh] of Object.entries(meshes)) floor[name] = Math.min(floor[name] ?? 9, lowest(mesh));
+      }
+      if (k % 30 === 29) {
+        v.renderer.render(v.scene, c);
+        g.drawImage(v.renderer.domElement, ((k / 30) | 0) * S, r * S);
+      }
+    }
+    if (low) low[clip] = floor;
+  }
+  await send(`${kind}_motion`, sheet);
+}
+
 export async function report(v, kinds) {
+  const low = {};
   v.renderer.setAnimationLoop(null);
   v.play('');
   v.eyes.pointer = [0, 0];
@@ -68,5 +111,9 @@ export async function report(v, kinds) {
       });
     });
     await send(`${kind}_faces`, sheet);
+    await motions(v, kind, kind === kinds[0] ? low : null); // 体と尻尾は 4 体で共通なので、測るのは 1 回
+    v.play('');
+    v.mixer.setTime(0);
   }
+  return low;
 }
