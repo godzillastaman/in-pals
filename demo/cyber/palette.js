@@ -132,9 +132,12 @@ export function resolve(palette) {
     if (Array.isArray(rule)) colors[name] = follow(palette[rule[0]], BASE[rule[0]], rule[1]);
     else colors[name] = new THREE.Color(palette[Object.keys(TOKENS).find((t) => TOKENS[t].material === name)]);
   }
-  const eye = colors.mat_emissive.clone().multiplyScalar(1.13);
+  const eye = (name) => {
+    const color = colors[name].clone().multiplyScalar(1.13);
+    return { eye: color, core: new THREE.Color(...color.toArray().map((v) => Math.min(0.98, v + 0.35))) };
+  };
   return {
-    colors, eye, core: new THREE.Color(...eye.toArray().map((v) => Math.min(0.98, v + 0.35))),
+    colors, eyes: { glow: eye('mat_emissive'), signal: eye('mat_emissive_amber') }, // 画面の目の、点の色と、中心の明るい色
     spill: follow(palette.glow, BASE.glow, SPILL),
     // 顔の線は、載る面との明るさの比が大きいほうを選ぶ。inkOnPrimary は、クマの口元やサルの顔のように、腹と同じ色の面に載る線
     ink: inkOn(palette.skin), inkOnPrimary: inkOn(palette.primary),

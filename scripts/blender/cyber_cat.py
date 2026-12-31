@@ -350,7 +350,9 @@ EAR_EDGE = .35  # 耳の中の色の境目。0 で開口の線、1 で耳の外�
 spot = lambda x, s, y: V((x, s, 972 - y)) * PX  # 見本の px(顔の中心から、前後、上から)を m に直す
 size3 = lambda r: V((r,) * 3 if isinstance(r, (int, float)) else r) * PX
 both = lambda x: (1, -1) if x else (1,)  # 真ん中の物は 1 つ、ほかは左右に 1 つずつ
-KIND = ARGS[1] if len(ARGS) > 1 else "cat"
+KIND, _, GEAR_SET = (ARGS[1] if len(ARGS) > 1 else "cat").partition(":")
+if GEAR_SET:  # gear:<組の名前>。体の形は、肩ひもを沿わせるために使う
+    KIND = "cat"
 if KIND != "cat":  # 三面図の px は、足裏の高さが 25 px 違う
     sys.path.insert(0, HERE)
     from cyber_animals import ANIMALS
@@ -1073,22 +1075,30 @@ def stroke(name, pts, key, w=.0028, lift=.010, h=.0025):
     return sweep(name, [p for p, _ in q], [(-w, 0), (w, 0), (w, h), (-w, h)], key, [n for _, n in q])
 
 
-def visor():
-    outer = [(0, 1.386), (.1055, 1.386), (.233, 1.378), (.518, 1.337), (.546, 1.306), (.528, 1.166), (.489, 1.114), (.277, 1.042), (.200, 1.045), (.060, 1.118), (0, 1.123)]
-    inner = [(0, 1.343), (.1005, 1.343), (.212, 1.340), (.455, 1.318), (.470, 1.296), (.466, 1.188), (.436, 1.143), (.281, 1.078), (.205, 1.082), (.066, 1.143), (0, 1.148)]
-    full = lambda h: h + [(-x, z) for x, z in h[-2:0:-1]]
-    a, b = soften(full(outer)), soften(full(inner))
-    count = [max(1, round((a[(i + 1) % len(a)] - a[i]).length / .030)) for i in range(len(a))]
+whole = lambda h: h + [(-x, z) for x, z in h[-2:0:-1]]  # 右半分の輪郭を、左へも写す
+
+
+def rim(name, outer, inner, key, section, step=.030):
+    """バイザーの枠。outer と inner は、同じ数の点で書いた右半分。section は (外 0 から内 1, 曲面からの高さ)。"""
+    a, b = soften(whole(outer)), soften(whole(inner))
+    count = [max(1, round((a[(i + 1) % len(a)] - a[i]).length / step)) for i in range(len(a))]
     a, b = dense(a, count=count), dense(b, count=count)
-    # 枠の断面。外の壁、面取り、稜線、内側への落ち込み
     bm, rings = bmesh.new(), []
-    for t, lift in ((.04, -.022), (0, .011), (.10, .022), (.55, .025), (.90, .015), (1.0, .003)):
+    for t, lift in section:
         rings.append([bm.verts.new(dome(*p.lerp(q, t), lift)[0]) for p, q in zip(a, b)])
     n = len(a)
     for r0, r1 in zip(rings, rings[1:] + rings[:1]):
         for i in range(n):
             bm.faces.new((r0[i], r0[(i + 1) % n], r1[(i + 1) % n], r1[i]))
-    made = [obj("visor_frame", bm, "slate", 24, weighted=True),
+    return obj(name, bm, key, 24, weighted=True)
+
+
+def visor():
+    outer = [(0, 1.386), (.1055, 1.386), (.233, 1.378), (.518, 1.337), (.546, 1.306), (.528, 1.166), (.489, 1.114), (.277, 1.042), (.200, 1.045), (.060, 1.118), (0, 1.123)]
+    inner = [(0, 1.343), (.1005, 1.343), (.212, 1.340), (.455, 1.318), (.470, 1.296), (.466, 1.188), (.436, 1.143), (.281, 1.078), (.205, 1.082), (.066, 1.143), (0, 1.148)]
+    full = whole
+    # 枠の断面。外の壁、面取り、稜線、内側への落ち込み
+    made = [rim("visor_frame", outer, inner, "slate", ((.04, -.022), (0, .011), (.10, .022), (.55, .025), (.90, .015), (1.0, .003))),
             patch("visor_screen", [tuple(p) for p in soften(full([(x * 1.012, z + (.004 if z > 1.2 else -.004)) for x, z in inner]))], "screen", None, .004, 26, 8, True)]
     # 眉間の板。暗い台、白い板、暗い差し込みの 3 段
     sym = lambda h: h + [(-x, z) for x, z in h[::-1]]
@@ -1234,6 +1244,41 @@ def wedge(name, near, far, lo, hi, key, bevel=.006, conv=Q):
     return obj(name, bm, key, 50, weighted=True)
 
 
+def straps(trunk):
+    """肩ひもと留め具。どの組のバックパックも同じ。"""
+    made = []
+    for s in (-1, 1):  # 体の表面に沿わせる
+        pts = []
+        for i in range(36):
+            t = 2 * math.pi * i / 36
+            if math.sin(t) > .15:  # 肩の上
+                goal = V((s * .135, 0, .76))
+                far = goal + V((0, math.cos(t), math.sin(t)))
+            else:  # 脇の下。横の見本の輪に合わせ、真横から体へ当てる
+                goal = V((0, .026 + .158 * math.cos(t), .732 + .144 * math.sin(t)))
+                far = goal + V((s * .6, 0, 0))
+            hit = trunk.ray_cast(far, (goal - far).normalized())[0]
+            pts.append(hit or trunk.find_nearest(goal + V((s * .10, 0, 0)))[0])
+        for _ in range(3):  # ならしては体の表面へ戻す
+            for _ in range(3):
+                pts = [(pts[i - 1] + pts[i] * 2 + pts[(i + 1) % 36]) / 4 for i in range(36)]
+            pts = [trunk.find_nearest(p)[0] for p in pts]
+        ups = [trunk.find_nearest(p)[1] for p in pts]
+        for _ in range(6):
+            pts = [(pts[i - 1] + pts[i] * 4 + pts[(i + 1) % 36]) / 6 for i in range(36)]
+            ups = [(ups[i - 1] + ups[i] * 2 + ups[(i + 1) % 36]).normalized() for i in range(36)]
+        made.append(sweep("strap", [p + u * .003 for p, u in zip(pts, ups)], [(-.024, 0), (-.023, .013), (-.016, .010), (.016, .010), (.023, .013), (.024, 0)], "dark", ups, True))
+        # 留め具。横の見本の位置に、いちばん近い点へ付ける
+        for x, y, w, h, key in ((956, 657, .030, .012, "ash"), (1080, 684, .030, .014, "ash"), (948, 609, .022, .018, "ash")):
+            at = V(T(x, y))
+            i = min((i for i in range(36)), key=lambda i: (V((pts[i].y, pts[i].z)) - at).length + (9 if abs(pts[i].x) < .05 else 0))
+            side_ = (pts[(i + 1) % 36] - pts[i - 1]).cross(ups[i])
+            made.append(slab("clip", octo(w, h, .004), .010, key, pts[i] + ups[i] * .010, ups[i], side_, bevel=.003))
+            if y == 609:
+                made.append(slab("clip_led", rect(.008, .006), .002, "tube", pts[i] + ups[i] * .0195, ups[i], side_, bevel=0))
+    return made
+
+
 def backpack(trunk):
     inner, back = Lean((1090, 585), (1107, 710)), Lean((1135, 590), (1157, 665))  # 羽の体側と外側
     ridge = Lean((1155, 597), (1176, 662))  # 中央の板の外側
@@ -1321,36 +1366,7 @@ slab("cap", [T(*q) for q in [(1097, 580), (1103, 566), (1110, 566), (1142, 580),
     lines = [on(ridge, "core_slit", [(608, 552), (624, 552), (624, 602), (608, 602)], .0025, "glow", 0, bevel=0),
              on(ridge, "panel_line", [(566, 302), (622, 328), (622, 398), (574, 414), (574, 409), (617, 394), (617, 331), (566, 307)], .001, "slate", 0, bevel=0)]
     made += lines + mirror(lines)
-    for s in (-1, 1):  # 肩ひも。体の表面に沿わせる
-        pts = []
-        for i in range(36):
-            t = 2 * math.pi * i / 36
-            if math.sin(t) > .15:  # 肩の上
-                goal = V((s * .135, 0, .76))
-                far = goal + V((0, math.cos(t), math.sin(t)))
-            else:  # 脇の下。横の見本の輪に合わせ、真横から体へ当てる
-                goal = V((0, .026 + .158 * math.cos(t), .732 + .144 * math.sin(t)))
-                far = goal + V((s * .6, 0, 0))
-            hit = trunk.ray_cast(far, (goal - far).normalized())[0]
-            pts.append(hit or trunk.find_nearest(goal + V((s * .10, 0, 0)))[0])
-        for _ in range(3):  # ならしては体の表面へ戻す
-            for _ in range(3):
-                pts = [(pts[i - 1] + pts[i] * 2 + pts[(i + 1) % 36]) / 4 for i in range(36)]
-            pts = [trunk.find_nearest(p)[0] for p in pts]
-        ups = [trunk.find_nearest(p)[1] for p in pts]
-        for _ in range(6):
-            pts = [(pts[i - 1] + pts[i] * 4 + pts[(i + 1) % 36]) / 6 for i in range(36)]
-            ups = [(ups[i - 1] + ups[i] * 2 + ups[(i + 1) % 36]).normalized() for i in range(36)]
-        made.append(sweep("strap", [p + u * .003 for p, u in zip(pts, ups)], [(-.024, 0), (-.023, .013), (-.016, .010), (.016, .010), (.023, .013), (.024, 0)], "dark", ups, True))
-        # 留め具。横の見本の位置に、いちばん近い点へ付ける
-        for x, y, w, h, key in ((956, 657, .030, .012, "ash"), (1080, 684, .030, .014, "ash"), (948, 609, .022, .018, "ash")):
-            at = V(T(x, y))
-            i = min((i for i in range(36)), key=lambda i: (V((pts[i].y, pts[i].z)) - at).length + (9 if abs(pts[i].x) < .05 else 0))
-            side_ = (pts[(i + 1) % 36] - pts[i - 1]).cross(ups[i])
-            made.append(slab("clip", octo(w, h, .004), .010, key, pts[i] + ups[i] * .010, ups[i], side_, bevel=.003))
-            if y == 609:
-                made.append(slab("clip_led", rect(.008, .006), .002, "tube", pts[i] + ups[i] * .0195, ups[i], side_, bevel=0))
-    return made
+    return made + straps(trunk)
 
 
 # ---------- 尻尾 ----------
@@ -1515,8 +1531,57 @@ def shift(o, by):
     o.data.transform(Matrix.Translation(-by), shape_keys=True)
 
 
+def export_gear(gear, no_hand=()):
+    """部品ごとに 1 つの GLB にする。原点は、付けるソケット。部品の一覧が組なら、2 つ目は耳の箱、3 つ目は頭の上に浮く物で、別の節になる。"""
+    for name, (parts, at) in gear.items():
+        units = []
+        if isinstance(parts, tuple):
+            parts, *more = parts
+            for tag, unit in zip(("ear_unit", "float_unit"), more):
+                if unit:
+                    units.append(join(unit, tag))
+                    shift(units[-1], SOCKET[at])
+        o = join(parts, name)
+        shift(o, SOCKET[at])
+        for unit in units:
+            unit.parent = o
+        if name.startswith("visor"):
+            o["occludesFaceDecal"] = True
+        if name in no_hand:
+            o["replacesHand"] = True
+        export(name, [o] + units)
+
+
+def export_tail(name, links, joints, floor=None):
+    """関節を原点にした節を、親子でつなぐ。joints は関節 4 つと先端。floor は、節の中心を床から上に保つ高さ。"""
+    chain, base = [], SOCKET["socket_tail"]
+    for i, g in enumerate(links):
+        o = join(g, f"tail_{i:02d}" if i else name)
+        at = joints[i - 1] if i else base
+        shift(o, at)
+        if i:
+            o.parent = chain[-1]
+            o.location = at - (joints[i - 2] if i > 1 else base)
+        chain.append(o)
+    if floor:  # 標準の尻尾と長さが違うので、動かす側へ渡す
+        tip = joints[4] - joints[3]
+        chain[-1]["tip"] = [tip.x, tip.z, -tip.y]
+        chain[-1]["floor"] = floor
+    export(name, chain)
+
+
 bpy.ops.wm.read_factory_settings(use_empty=True)
 os.makedirs(OUT, exist_ok=True)
+if GEAR_SET:
+    sys.path.insert(0, HERE)
+    import cyber_gear
+    cyber_gear.use(globals())
+    made, tail_name, (links, joints), floor = cyber_gear.SETS[GEAR_SET](tree_of(body()[0]))
+    export_gear(made, cyber_gear.REPLACES_HAND)
+    export_tail(tail_name, links, joints, floor)
+    print("EXPORTED")
+    sys.stdout.flush()
+    os._exit(0)
 skull = head()
 if EAR_OUT and not FLAP:
     ear_inner(skull)
@@ -1582,28 +1647,6 @@ for o in (trunk, belly):
     o.modifiers.new("armature", "ARMATURE").object = arm
 marks = [socket(n, arm) for n in RIG["modularSlots"]["body"]["sockets"]]
 export("body_cyber_cat_01", [arm, trunk, belly] + marks)
-for name, (parts, at) in gear.items():
-    unit = None
-    if isinstance(parts, tuple):
-        parts, unit = parts
-        unit = join(unit, "ear_unit")
-        shift(unit, SOCKET[at])
-    o = join(parts, name)
-    shift(o, SOCKET[at])
-    if unit:
-        unit.parent = o
-    if name.startswith("visor"):
-        o["occludesFaceDecal"] = True
-    export(name, [o] + ([unit] if unit else []))
-# 尻尾は、関節を原点にした節を親子でつなぐ
-chain, base = [], SOCKET["socket_tail"]
-for i, g in enumerate(links):
-    o = join(g, f"tail_{i:02d}" if i else "tail_mech_01")
-    at = TAIL[i] if i else base
-    shift(o, at)
-    if i:
-        o.parent = chain[-1]
-        o.location = at - (TAIL[i - 1] if i > 1 else base)
-    chain.append(o)
-export("tail_mech_01", chain)
+export_gear(gear)
+export_tail("tail_mech_01", links, TAIL[1:])
 print("EXPORTED")

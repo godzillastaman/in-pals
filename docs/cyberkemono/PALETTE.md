@@ -73,3 +73,17 @@ viewer.setPalette({ glow: '#ff6bb5' });  // 一部だけ替える。動物を替
 | `hidesEarUnit` | ヘッドセットの耳の箱を隠す |
 | `hidesPrintNose` | プリントの鼻を透明にする |
 | `paintedFace` | `snout` は口元、`mask` は顔全体が `primary`。線の色を `primary` から選ぶ |
+
+## 装備の組
+
+装備は 5 組あり、部品の名前と色は `demo/cyber/gear-sets.js` に書きます。組が持つ色(`outfit`、`trim`、`glow`、`signal`)は、配色が `vinyl` のときだけ動物の配色に重ねます。ほかの配色では使いません。画面の左右の目には、`glow` か `signal` を選べます。
+
+装備の GLB は、次の印と節を持てます。
+
+| 印か節 | 意味 |
+| --- | --- |
+| `occludesFaceDecal` | 付けている間は、顔のプリントを隠す |
+| `replacesHand` | 付けている間は、手を手首の中へ縮める |
+| `ear_unit` | 耳の箱の節。頭に `hidesEarUnit` があれば隠す |
+| `float_unit` | 頭の上に浮く節。耳や角の上まで上げる |
+| `tail_04` の `tip`、`floor` | 尻尾の先端の位置と、節の中心を床から上に保つ高さ。無ければ標準の尻尾の値を使う |

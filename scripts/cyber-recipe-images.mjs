@@ -1,6 +1,7 @@
 // 資料に載せる動物の画像を、npm run cyber が撮った画像から作る
 //   node scripts/cyber-recipe-images.mjs
 import sharp from 'sharp';
+import { GEAR_SETS } from '../demo/cyber/gear-sets.js';
 import { ANIMALS as KINDS } from '../demo/cyber/palette.js';
 
 const REPORT = 'build/cyber/report', OUT = 'docs/cyberkemono/recipe', BACK = '#dcdddd';
@@ -39,4 +40,9 @@ async function save(name, parts, width, height, size, background = BACK) {
     for (const [i, input] of (await Promise.all(shots)).entries()) parts.push({ input, left: i * S, top: r * S });
   }
   await save('animals-faces', parts, S * 7, S * KINDS.length, 1500);
+}
+{ // 装備の組。上が見本、下が今
+  const sets = Object.keys(GEAR_SETS).filter((s) => s !== 'neo'), parts = [];
+  for (const [i, set] of sets.entries()) parts.push({ input: `${REPORT}/${set}_compare.jpg`, left: (i % 2) * 2010, top: (i >> 1) * 1936 });
+  await save('gear-sets', parts, 4010, 1936 * Math.ceil(sets.length / 2) - 10, 2000, '#4c5058');
 }

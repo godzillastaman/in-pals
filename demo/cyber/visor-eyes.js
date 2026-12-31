@@ -8,7 +8,7 @@ export const FACES = Object.keys(TRAITS);
 
 const HEAD = /* glsl */ `
 uniform sampler2D uDots;
-uniform vec3 uEye, uCore; // 点の色と、中心の明るい色
+uniform vec3 uEye[2], uCore[2]; // 左右の、点の色と、中心の明るい色
 vec3 visorEyes(vec2 uv) {
   const float STEP = .014; // 点の間隔(m)
   vec2 m = vec2((uv.x - .5) * .92, (1. - uv.y) * .35 + 1.0325 - 1.207) / STEP + vec2(32., 8.5);
@@ -22,11 +22,13 @@ vec3 visorEyes(vec2 uv) {
     halo += v * exp(-dot(q, q) * .55);
     if (i == 0 && j == 0) lit = v;
   }
+  int side = uv.x > .5 ? 1 : 0;
+  vec3 eye = uEye[side], core = uCore[side];
   float edge = smoothstep(.46, .42, abs(uv.x - .5) * .92);
   float r = mix(.16, .47, smoothstep(0., .7, lit)), len = length(d);
   float disc = smoothstep(r + w, r - w, len);
-  vec3 dot_ = mix(uEye, uCore, smoothstep(.42, .0, len) * lit) * (lit * 1.08 + .012);
-  return (dot_ * disc + uEye * halo * .035) * edge;
+  vec3 dot_ = mix(eye, core, smoothstep(.42, .0, len) * lit) * (lit * 1.08 + .012);
+  return (dot_ * disc + eye * halo * .035) * edge;
 }`;
 
 /** 行き過ぎてから戻るばね */
@@ -68,14 +70,27 @@ function read(map, x, y, out) {
 const noise = (n) => { const s = Math.sin(n * 127.1) * 43758.5453; return s - Math.floor(s); };
 
 export class VisorEyes {
-  constructor(root) {
+  constructor() {
     this.maps = Object.fromEntries(FACES.map((n) => [n, [prepare(n, 0), prepare(n, 1)]]));
     this.dots = new Float32Array(COLS * ROWS);
     this.bytes = new Uint8Array(COLS * ROWS);
     this.texture = new THREE.DataTexture(this.bytes, COLS, ROWS, THREE.RedFormat);
     this.texture.unpackAlignment = 1;
-    this.eye = { value: new THREE.Color(0.13, 0.74, 0.86) };
-    this.core = { value: new THREE.Color(0.46, 0.95, 0.98) };
+    this.eye = { value: [new THREE.Color(), new THREE.Color()] };
+    this.core = { value: [new THREE.Color(), new THREE.Color()] };
+    this.mood = this.from = 'idle';
+    this.morph = 1;
+    this.look = [new Spring(0, 260, 25), new Spring(0, 260, 25)];
+    this.pop = new Spring(1, 230, 13); // 表情が変わるときの、伸び縮み
+    this.pointer = null; // 見る相手。[-1..1, -1..1]。無ければ、あちこちを見る
+    this.blink = 0;
+    this.nextBlink = 1.6;
+    this.nextGlance = 0.6;
+    this.age = 0;
+  }
+
+  /** バイザーの画面に、動く目を映す */
+  attach(root) {
     root.traverse((o) => {
       if (o.material?.name !== 'mat_visor_screen') return;
       const m = (o.material = o.material.clone());
@@ -88,15 +103,6 @@ export class VisorEyes {
           .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directSpecular *= .06; reflectedLight.indirectSpecular *= .5;'); // 照明の映り込みが目より目立たないようにする
       };
     });
-    this.mood = this.from = 'idle';
-    this.morph = 1;
-    this.look = [new Spring(0, 260, 25), new Spring(0, 260, 25)];
-    this.pop = new Spring(1, 230, 13); // 表情が変わるときの、伸び縮み
-    this.pointer = null; // 見る相手。[-1..1, -1..1]。無ければ、あちこちを見る
-    this.blink = 0;
-    this.nextBlink = 1.6;
-    this.nextGlance = 0.6;
-    this.age = 0;
   }
 
   setMood(name) {

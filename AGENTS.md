@@ -24,7 +24,7 @@ in-pals で作業する AI エージェントは、この決まりに従いま�
 1. 直す前に、`npm run cyber -- --look <名前>` で今の状態を記録し、問題を画像か数値で確かめる
 2. 直す
 3. `npm run cyber -- <名前>` で作り直し、検査し、見本と比べる
-4. 局所の修正が終わったら、`npm run cyber` で 12 体と装備の全部を確かめる
+4. 局所の修正が終わったら、`npm run cyber` で 12 体と、装備の 4 組の全部を確かめる
 
 失敗したら、環境の問題(Blender の場所、ポート、権限、依存)か、形やコードの問題かを、先に分けます。
 
@@ -48,6 +48,8 @@ in-pals で作業する AI エージェントは、この決まりに従いま�
 - `<名前>_gear.png`: 三面図と同じ構図の、全装備。資料の画像に使う(`node scripts/cyber-recipe-images.mjs`)
 - `<名前>_palettes.png`: 配色 4 つ。上から vinyl、natural、stealth、pastel。色の境目と、暗い体での顔の読みやすさを見る。決まりは [PALETTE.md](docs/cyberkemono/PALETTE.md)
 - `<名前>_motion.png`: 動き 7 種を、0.5 秒ごとに 8 コマ。体と尻尾が床より 10 mm 以上、下へ出ると不合格になる
+
+装備の組(`npm run cyber -- seraph` など)では、`_compare.jpg` の見本が `assets/source/gear/` の絵になり、`_faces.png` の代わりに `_animals.png` が出ます。12 体に付けた姿で、耳や角とのめり込みを見ます。
 
 輪郭の差は、前と後を比べるための数値です。合格の線は決めていません。小さくなっても、画像で悪くなっていれば採りません。
 
