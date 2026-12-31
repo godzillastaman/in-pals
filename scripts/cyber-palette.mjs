@@ -36,9 +36,9 @@ for (const animal of ANIMALS) for (const [variant] of VARIANTS) {
   need(!extra.length, `${at}: 知らない名前 ${extra}`);
   need(!bad.length, `${at}: 色は #rrggbb の小文字で書く: ${bad}`);
   if (extra.length || bad.length) continue;
-  const { colors, ink } = resolve(palette);
+  const { colors, ink, inkOnPrimary } = resolve(palette);
   need(SLOTS.every((s) => colors[s]), `${at}: 色の決まらない材質がある`);
-  for (const [what, ratio] of [['顔の線と体', contrast(ink, palette.skin)], ['目の光と画面', contrast(palette.glow, '#0b1220')], ['差し色の光と画面', contrast(palette.signal, '#0b1220')]]) {
+  for (const [what, ratio] of [['顔の線と体', contrast(ink, palette.skin)], ['顔の線と、腹と同じ色の面', contrast(inkOnPrimary, palette.primary)], ['目の光と画面', contrast(palette.glow, '#0b1220')], ['差し色の光と画面', contrast(palette.signal, '#0b1220')]]) {
     need(ratio >= LINE, `${at}: ${what}の明るさの比 ${ratio.toFixed(2)} が ${LINE} に足りない`);
     if (ratio < worst[0]) worst = [ratio, `${at} の${what}`];
   }

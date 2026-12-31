@@ -65,7 +65,7 @@ async function palettes(v, kind) {
       v.gear.forEach((_, n) => v.show(n, full));
       v.express(mood);
       for (let k = 0; k < 90; k++) { v.eyes.nextBlink = v.face.next = 99; v.eyes.update(1 / 60, 0); v.face.update(1 / 60, 0); }
-      const t = deg * Math.PI / 180, y = near ? 1.3 : 0.86, c = new THREE.PerspectiveCamera(near ? 13.5 : 21, 1, 0.1, 20);
+      const t = deg * Math.PI / 180, y = near ? 1.34 : 0.93, c = new THREE.PerspectiveCamera(near ? 15 : 22.5, 1, 0.1, 20);
       c.position.set(Math.sin(t) * 5, y + 0.1, Math.cos(t) * 5);
       c.lookAt(0, y, 0);
       v.renderer.render(v.scene, c);
@@ -147,7 +147,7 @@ export async function report(v, kinds) {
     v.play('');
     v.mixer.setTime(0);
     await palettes(v, kind);
-    await motions(v, kind, kind === kinds[0] ? low : null); // 体と尻尾は 4 体で共通なので、測るのは 1 回
+    await motions(v, kind, kind === kinds[0] ? low : null); // 体と尻尾は、どの動物も共通なので、測るのは 1 回
     v.play('');
     v.mixer.setTime(0);
   }

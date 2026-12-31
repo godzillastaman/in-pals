@@ -4,13 +4,14 @@ Cyberkemono の色は、GLB と画像を増やさず、実行時に替えます�
 
 ## 名前
 
-1 つの配色は、次の 7 つの名前で書きます。書いていない名前は、白い素体の色になります。`skin` と `primary` は、in-pals の `colors` と同じ意味です。
+1 つの配色は、次の 8 つの名前で書きます。書いていない名前は、白い素体の色になります。`skin` と `primary` は、in-pals の `colors` と同じ意味です。
 
 | 名前 | 材質 | 塗る所 |
 | --- | --- | --- |
 | `skin` | `mat_skin` | 体、頭 |
-| `primary` | `mat_primary` | 腹、耳の内側 |
-| `nose` | `mat_nose` | 立体の鼻(キツネ、イヌ) |
+| `primary` | `mat_primary` | 腹、耳の内側、クマの口元、ヒツジの毛、サルの顔 |
+| `accent` | `mat_accent` | 角、とげ、ひれ、たてがみ(ヒツジ、シカ、ドラゴン、ライオン) |
+| `nose` | `mat_nose` | 立体の鼻(ネコ、ウサギ、ヒツジ、ドラゴン、サルの頭には無い) |
 | `outfit` | `mat_outfit_primary` | 装備の外板 |
 | `trim` | `mat_outfit_accent` | ひも、台、くぼみ |
 | `glow` | `mat_emissive` | 光る線、バイザーの目 |
@@ -20,7 +21,7 @@ Cyberkemono の色は、GLB と画像を増やさず、実行時に替えます�
 
 - `trim` から: `mat_outfit_ash`、`mat_outfit_slate`、`mat_outfit_steel`
 - `glow` から: `mat_emissive_edge`(刃)、`mat_emissive_tube`(光る管)、`mat_emissive_holo`(ホログラム)、バイザーの目、頬と手への照り返し
-- `skin` から: 素顔の線の色。黒と `#eef0f4` のうち、体の色との明るさの比が大きいほう
+- `skin` から: 素顔の線の色。黒と `#eef0f4` のうち、体の色との明るさの比が大きいほう。クマの口とサルの顔は `primary` に載るので、`primary` から選ぶ
 
 粗さ、金属、発光の強さは変えません。`mat_visor_screen` と `mat_face_decal` は、配色で変わりません。
 
@@ -63,3 +64,12 @@ viewer.setPalette({ glow: '#ff6bb5' });  // 一部だけ替える。動物を替
 - 閉じた線の中(白目、ハイライト)は、白で塗る
 - 線の縁は暗い紺 `#0c0c2e`、縁より内側は黒にする。暗い体では、紺の所だけを明るい色に替えるので、瞳は黒いまま残る
 - 立体の鼻がある頭では、裏に隠れる鼻の絵を `nose` の色にする
+- 立体の鼻の穴があるドラゴンでは、鼻の絵を透明にする
+
+頭の GLB の `mesh_head` は、次の印(extras)を持ちます。読み込む側は、この印を見て絵と装備を合わせます。
+
+| 印 | 意味 |
+| --- | --- |
+| `hidesEarUnit` | ヘッドセットの耳の箱を隠す |
+| `hidesPrintNose` | プリントの鼻を透明にする |
+| `paintedFace` | `snout` は口元、`mask` は顔全体が `primary`。線の色を `primary` から選ぶ |

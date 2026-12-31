@@ -18,19 +18,22 @@ export class PrintFace {
     this.lid = { value: [0, 0] };
     // 絵の線は、縁が暗い紺、内側が黒。暗い体では、縁だけを明るい色(ink)に替える。舌などの色は残す
     this.ink = { value: new THREE.Color(0, 0, 0) };
+    this.lip = { value: new THREE.Color(0, 0, 0) }; // 口の線
     // 立体の鼻がある頭では、裏に隠れる鼻の絵を、立体の鼻と同じ色にする。はみ出しても、二重に見えない
     this.nose = { value: new THREE.Vector4(0, 0, 0, 0) };
-    head.traverse((o) => { if (o.material?.name === 'mat_nose') this.solid = true; });
+    // 鼻の絵が要らない頭(ドラゴン)では、鼻の絵を透明にする
+    this.bare = { value: 0 };
+    head.traverse((o) => { if (o.material?.name === 'mat_nose') this.solid = true; if (o.userData.hidesPrintNose) this.bare.value = 1; this.painted ??= o.userData.paintedFace; });
     m.onBeforeCompile = (shader) => {
-      Object.assign(shader.uniforms, { lid: this.lid, ink: this.ink, nose: this.nose });
-      shader.fragmentShader = `uniform vec2 lid;\nuniform vec3 ink;\nuniform vec4 nose;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `
+      Object.assign(shader.uniforms, { lid: this.lid, ink: this.ink, lip: this.lip, nose: this.nose, bare: this.bare });
+      shader.fragmentShader = `uniform vec2 lid;\nuniform vec3 ink;\nuniform vec3 lip;\nuniform vec4 nose;\nuniform float bare;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `
         vec2 cell = fract(vMapUv * 4.0) * 512.0;
         bool mouth = cell.y > 280.0 || (cell.y > 228.0 && abs(cell.x - 256.0) < 44.0);
         vec4 print = textureGrad(map, vMapUv + (mouth ? vec2(0.0) : lid), dFdx(vMapUv), dFdy(vMapUv));
         vec3 seen = pow(print.rgb, vec3(1.0 / 2.2));
         float edge = smoothstep(0.15, 0.85, (seen.b - max(seen.r, seen.g)) / 0.13); // 紺の所が、線の縁
-        print.rgb = mix(print.rgb, print.rrr, edge) + ink * edge;
-        if (cell.y > 236.0 && cell.y < 292.0 && abs(cell.x - 256.0) < 46.0) print.rgb = mix(print.rgb, nose.rgb, nose.a);
+        print.rgb = mix(print.rgb, print.rrr, edge) + (mouth ? lip : ink) * edge;
+        if (cell.y > 236.0 && cell.y < 292.0 && abs(cell.x - 256.0) < 46.0) { print.rgb = mix(print.rgb, nose.rgb, nose.a); print.a *= 1.0 - bare; }
         diffuseColor *= print;`);
     };
     this.on = false; // プリントが見えている間だけ、口を平らにする
@@ -41,9 +44,10 @@ export class PrintFace {
     this.show('idle');
   }
 
-  /** 線の縁の色と、鼻の色(THREE.Color)を替える */
-  setInk(ink, nose) {
-    this.ink.value.set(ink);
+  /** 線の縁の色と、鼻の色(THREE.Color)を替える。onPrimary は、腹と同じ色に塗った面での線の色 */
+  setInk(ink, onPrimary, nose) {
+    this.ink.value.set(this.painted === 'mask' ? onPrimary : ink);
+    this.lip.value.set(this.painted ? onPrimary : ink);
     this.nose.value.set(nose.r, nose.g, nose.b, this.solid ? 1 : 0);
   }
 
