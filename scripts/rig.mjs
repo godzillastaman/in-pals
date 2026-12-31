@@ -16,8 +16,8 @@ export const HEAD_SOCKETS = ['socket_head_top', 'socket_face_eyes', 'socket_face
 export const CLIPS = ['idle', 'walk', 'run', 'cheer', 'jump', 'sit', 'spin'];
 /** 頭の大きさの上限(m)。原点は首の付け根 */
 export const HEAD_LIMIT = { width: 0.95, height: 0.85, depth: 0.8, below: 0.05 };
-/** Cyberkemono の頭(head_cyber_*)。長い耳、垂れた耳、出た口元が入る大きさ */
-export const HEAD_LIMIT_CYBER = { width: 1.1, height: 1.12, depth: 0.88, below: 0.05 };
+/** Cyberkemono の頭(head_cyber_*)。長い耳、横へ張る耳と角、たてがみ、出た口元が入る大きさ */
+export const HEAD_LIMIT_CYBER = { width: 1.25, height: 1.12, depth: 0.9, below: 0.05 };
 export const MAX_PART_BYTES = 150_000;
 
 /** 面の細かさ。keep は残す面の割合、error は形がずれてよい幅(大きさに対する比)。'' が標準 */

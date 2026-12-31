@@ -1,5 +1,6 @@
 // 尻尾の動き。関節ごとにばねを持ち、先の節ほど柔らかく、遅れてついてくる。
 // 自分で揺れる動きと、体が動いたときの遅れを足す。関節は tail_01〜tail_04。
+// 標準と長さの違う尻尾は、tail_04 の extras に、先端の位置(tip)と、節の中心を床から上に保つ高さ(floor)を持つ。
 import * as THREE from 'three';
 
 const LIMIT = 0.62;
@@ -24,6 +25,9 @@ export class TailMotion {
       const node = root.getObjectByName(`tail_0${i}`);
       return { node, rest: node.quaternion.clone(), yaw: 0, pitch: 0, vy: 0, vp: 0 };
     });
+    const { tip, floor } = this.joints[3].node.userData;
+    this.tip = tip ? new THREE.Vector3(...tip) : TIP;
+    this.floor = floor ?? FLOOR;
     this.sway = [...SWAYS.calm];
     this.phase = 0;
     this.mood = 'calm';
@@ -82,8 +86,8 @@ export class TailMotion {
       node.updateWorldMatrix(!i, true);
       from.setFromMatrixPosition(node.matrixWorld);
       const next = this.joints[i + 1]?.node;
-      way.copy(next ? goal.setFromMatrixPosition(next.matrixWorld) : goal.copy(TIP).applyMatrix4(node.matrixWorld)).sub(from);
-      const long = way.length(), y = Math.min(0.9, (FLOOR - from.y) / long);
+      way.copy(next ? goal.setFromMatrixPosition(next.matrixWorld) : goal.copy(this.tip).applyMatrix4(node.matrixWorld)).sub(from);
+      const long = way.length(), y = Math.min(0.9, (this.floor - from.y) / long);
       way.divideScalar(long);
       if (way.y >= y) return;
       goal.copy(way).setY(0).addScaledVector(back, Math.min(1, (y - way.y) * 1.5)); // 深く沈むほど、後ろへ向ける
