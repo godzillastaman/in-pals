@@ -1,6 +1,6 @@
-# Cyberkemono 4 体の作り方
+# Cyberkemono 12 体の作り方
 
-ネコ、キツネ、イヌ、ウサギの 4 体を、三面図 1 枚ずつを寸法の元にして、Blender の Python だけで作りました。スカルプトも、3D 生成 AI も使っていません。この資料の数値とスクリプトで、同じものを作り直せます。
+ネコ、キツネ、イヌ、ウサギ、クマ、ネズミ、ヒツジ、シカ、ドラゴン、ライオン、ブタ、サルの 12 体を、三面図 1 枚ずつを寸法の元にして、Blender の Python だけで作りました。スカルプトも、3D 生成 AI も使っていません。この資料の数値とスクリプトで、同じものを作り直せます。
 
 ## 素体と装備は、9 つの部品に分かれている
 
@@ -9,15 +9,15 @@
 | 部品 | 付ける場所 | 三角形 | 容量 | 中身 |
 |---|---|---|---|---|
 | 体 | (土台) | 14,014 | 136 KB | 骨 18 本、動き 7 つ、ソケット 5 つ |
-| 頭 | 首 | 15,568 | 82 KB | 耳、鼻、口元。ソケット 4 つ |
-| 顔のプリント | 頭の表面 | 2,712 | 277 KB | 透明の板 1 枚と、16 種の絵 |
+| 頭 | 首 | 15,658 | 83 KB | 耳、鼻、口元。ソケット 4 つ |
+| 顔のプリント | 頭の表面 | 2,710 | 215 KB | 透明の板 1 枚と、16 種の絵 |
 | バイザー | 目の前 | 3,668 | 49 KB | 枠、画面、光る線 |
 | ヘッドセット | 頭頂 | 4,892 | 42 KB | 耳当て、アンテナ、マイク、帯 |
 | バックパック | 背中 | 4,960 | 43 KB | 噴射口 2 つ、肩ひも |
 | 尻尾 | 腰 | 3,580 | 49 KB | 付け根と 4 節 |
 | ホログラム | 左手 | 2,380 | 22 KB | 手首の板、投影機 |
 | ブレード | 右手 | 1,436 | 16 KB | 手首の板、刃 |
-| 合計 |  | 53,210 | 718 KB |  |
+| 合計 |  | 53,298 | 659 KB |  |
 
 ### 工程
 
@@ -27,16 +27,24 @@
 4. **検査する** 骨の名前、体の穴、頭の大きさと容量を機械で調べる。
 5. **見比べる** 三面図と同じ画角で撮り、上下に並べて差を直す。
 
-## 4 体の違いは、頭だけで作る
+## 12 体の違いは、頭だけで作る
 
-体、装備、頭の丸み、首の位置は 4 体で共通です。動物ごとに変えたのは、口元、頬、耳の形と、プリントの板の高さだけです。数値は `scripts/blender/cyber_animals.py` の表にあり、`cyber_cat.py` がその表を読んで頭だけを作ります。
+体、装備、頭の丸み、首の位置は 12 体で共通です。動物ごとに変えたのは、口元、頬、耳、角や毛の形と、プリントの板の高さだけです。数値は `scripts/blender/cyber_animals.py` の表にあり、`cyber_cat.py` がその表を読んで頭だけを作ります。
 
 | 頭 | 幅 × 高さ × 奥行(m) | 三角形 | 容量 | 板の高さ | 形の違い |
 | --- | --- | --- | --- | --- | --- |
-| ネコ | 0.86 × 0.84 × 0.79 | 15,568 | 82 KB | 基準 | 三角の耳。口元に「ω」の段差 |
-| キツネ | 0.96 × 0.90 × 0.86 | 15,828 | 80 KB | 20 mm 下 | 高く尖った耳、前へ出た口元、立体の鼻、頬の毛が左右 3 房ずつ |
+| ネコ | 0.86 × 0.84 × 0.79 | 15,658 | 83 KB | 基準 | 三角の耳。口元に「ω」の段差 |
+| キツネ | 0.96 × 0.90 × 0.86 | 15,930 | 81 KB | 20 mm 下 | 高く尖った耳、前へ出た口元、立体の鼻、頬の毛が左右 3 房ずつ |
 | イヌ | 1.10 × 0.74 × 0.84 | 15,396 | 76 KB | 2 mm 上 | 頭頂から外へ折れて垂れる耳、丸い口元、立体の鼻 |
-| ウサギ | 0.84 × 1.10 × 0.78 | 15,588 | 69 KB | 3 mm 上 | 長い耳、低い口元 |
+| ウサギ | 0.84 × 1.10 × 0.78 | 15,446 | 68 KB | 3 mm 上 | 長い耳、低い口元 |
+| クマ | 0.90 × 0.79 × 0.81 | 15,150 | 70 KB | 18 mm 下 | 丸い耳、玉の口元、立体の鼻 |
+| ネズミ | 1.22 × 0.88 × 0.81 | 15,572 | 72 KB | 6 mm 下 | 大きな丸い耳、小さな鼻 |
+| ヒツジ | 1.24 × 0.88 × 0.82 | 15,879 | 93 KB | 2 mm 上 | 玉を並べた毛、筋のある巻いた角、横へ出る耳 |
+| シカ | 1.23 × 0.97 × 0.83 | 15,350 | 74 KB | 2 mm 上 | 枝が 1 本ずつある角、横へ出る耳、立体の鼻 |
+| ドラゴン | 1.02 × 0.87 × 0.89 | 14,899 | 82 KB | 10 mm 下 | 角 2 本、頭の中央のとげ、頬のひれ、鼻の穴 |
+| ライオン | 1.05 × 0.90 × 0.88 | 15,785 | 117 KB | 3 mm 上 | 房を重ねたたてがみ、丸い耳、玉の口元 |
+| ブタ | 0.94 × 0.80 × 0.82 | 14,299 | 64 KB | 49 mm 下 | 前へ折れた耳、平らな鼻と穴 |
+| サル | 1.21 × 0.74 × 0.78 | 15,434 | 81 KB | 4 mm 下 | 横の丸い耳、一段くぼんだ顔の面 |
 
 ### 形の作り方の違い
 
@@ -47,10 +55,15 @@
 | イヌの耳 | 高さごとに、前の端、後ろの端、内の端、外の端、厚みを決め、断面を積む。根元だけを頭とつなぎ、その下は頭の面から 13 mm 離す |
 | キツネとイヌの鼻 | 立体の丸い鼻を、頭の面から盛り上げて付ける。出はキツネ 17 mm、イヌ 28 mm。プリントの鼻は、この裏に隠れる |
 | ウサギの耳 | ネコと同じ、外側と内側の 2 本の線から作る。線の点だけを替える |
+| クマとライオンの口元 | 楕円の玉を頭と 1 枚の面にまとめる。クマは、玉の範囲を腹と同じ色で塗る |
+| ブタの耳 | 耳の面を、折り目の線で前へ曲げる |
+| 角、とげ、ひれ | 中心の線の点ごとに太さを決めた管。ヒツジの角には、筋を 1 周ずつ付ける。色は `accent` |
+| ヒツジの毛とライオンのたてがみ | 頭より少し大きい殻をかぶせ、顔の側を切り取る。その上に、ヒツジは玉、ライオンは先の細い房を並べる |
+| サルの顔 | 顔の面を縁の線の内側だけくぼませ、線で面を切って、腹と同じ色で塗る |
 
 ### 装備の合わせ方
 
-バイザーとヘッドセットは、4 体で同じ部品を使います。耳当てに当たるキツネの毛とイヌの耳は、変形 `headset_fit` で、ヘッドセットを付けている間だけ避けます。キツネは毛を耳当ての下へ寄せ、イヌは耳を耳当ての外側へかぶせます。キツネの口の絵は、口元があごへ早く回り込むので、鼻より下の縦を 0.8 倍に縮めています。耳の前の箱は、イヌでは耳の付け根に埋まるので隠します。
+バイザーとヘッドセットは、12 体で同じ部品を使います。耳当てに当たる毛、耳、角、ひれは、変形 `headset_fit` で、ヘッドセットを付けている間だけ避けます。キツネは毛を耳当ての下へ寄せ、イヌは耳を耳当ての外側へかぶせます。キツネの口の絵は、口元があごへ早く回り込むので、鼻より下の縦を 0.8 倍に縮めています。耳の前の箱は、耳の付け根に埋まる頭では隠します。
 
 ## 野暮ったさの原因は、面の作り方だった
 
@@ -253,7 +266,7 @@ y = -0.412 * k * cos(u / 0.415)
 - **肩ひも**: 肩の上は中心から、脇の下は真横から、体の表面へ線を当てて 36 点を求めます。脇の下の輪は、中心 (y 0.026, z 0.732)、横 158 mm、縦 144 mm の楕円です。ならしては表面へ戻す処理を 3 回します。留め具 3 つは、横の画像の位置に最も近い点へ付けます。
 - **手首の装備**: 半径 90 mm の円筒に沿う鞍形の板を、下の暗い板より 8 mm 小さく重ねます。左がホログラム、右がブレードです。
 
-## 色は白、灰色 4 段、水色、橙色に絞る
+## 元の色は白、灰色 4 段、水色、橙色に絞る
 
 画像は使わず、すべて単色の材質です。例外は、素体の顔のプリントと、目を動かせない環境のために入れた、笑った目の静止画 1 枚です。
 
@@ -273,9 +286,39 @@ y = -0.412 * k * cos(u / 0.415)
 | `mat_emissive_amber` | #ffb84a | 0.4 | 0 | 0.9 | バイザーとマイクの橙色 |
 | `mat_emissive_holo` | #7feaf5 | 0.4 | 0 | 0.35 | ホログラム。不透明度 26% |
 
-ファイルの中の材質は、色替えのために名前で分けたままにします。表示するときに、部品ごとに 1 つの面へまとめ、色、粗さ、金属、発光を頂点に持たせます。描画は 60 回から 13 回に減り、三角形の数は変わりません。画面、顔のプリント、ホログラムはまとめません。
+ファイルの中の材質は、色替えのために名前で分けたままにします。表示するときに、部品ごとに 1 つの面へまとめ、くぼみの陰、粗さ、金属、発光の強さと、材質の番号を頂点に持たせます。色は、番号で配色の表から読みます。描画は 60 回から 13 回に減り、三角形の数は変わりません。画面、顔のプリント、ホログラムはまとめません。
 
-表示側は、部屋の映り込みの明るさ 0.54、主な光 0.8(左上の前)、後ろの光 1.05(右の奥)です。頬と首に落ちる水色は、強さ 0.05、届く距離 0.6 m の点光源 3 つで作っています。
+表示側は、部屋の映り込みの明るさ 0.54、主な光 0.8(左上の前)、後ろの光 1.05(右の奥)です。頬と手に落ちる光は、配色の光と同じ色で、強さ 0.05、届く距離 0.6 m の点光源 3 つで作っています。
+
+## 配色は 8 つの名前で書き、12 体に 4 つずつ用意した
+
+色は 1 つの表を書き換えるだけで替わります。面をまとめ直さず、描画は 13 回のままで、切り替えは手元の PC で約 0.03 ミリ秒でした。GLB と画像は増えません。
+
+| 名前 | 塗る所 |
+|---|---|
+| `skin` | 体、頭 |
+| `primary` | 腹、耳の内側、クマの口元、ヒツジの毛、サルの顔 |
+| `accent` | 角、とげ、ひれ、たてがみ |
+| `nose` | 立体の鼻 |
+| `outfit` | 装備の外板 |
+| `trim` | ひも、台、くぼみ |
+| `glow` | 光る線、バイザーの目 |
+| `signal` | 差し色の光 |
+
+| 配色 | 内容 |
+|---|---|
+| `vinyl` | 白いソフビと白い装備。初めの配色 |
+| `natural` | 動物の毛の色 |
+| `stealth` | 黒い体と黒い装備に、鮮やかな光 |
+| `pastel` | 淡い色の体と白い装備 |
+
+### 計算で決まる色
+
+`trim` から灰色 3 段を、`glow` から刃、光る管、ホログラム、バイザーの目、頬への照り返しを計算します。白い素体での色の差を、そのまま保ちます。素顔の線は、黒と #eef0f4 のうち、線が載る面との明るさの比が大きいほうを選びます。黒い体では線の縁だけを明るくするので、瞳は黒いまま残ります。
+
+### 検査
+
+`npm run cyber:palette` は、12 体に 4 つの配色がそろっているか、部品に表の無い材質が混ざっていないか、線と光の明るさの比が 3 以上あるかを調べます。今の最小は 4.40 です。
 
 ## 骨は 18 本、基本の姿勢では回転を持たない
 
@@ -332,7 +375,7 @@ T ポーズですべての骨の回転を 0 にそろえています。そのた
 
 ### 素体のプリント
 
-- 表情シートから地の灰色を抜き、線の濃さを透明度に変える。舌と涙は色のまま残す
+- 表情シートから地の灰色を抜き、線の濃さを透明度に変える。舌と涙は色のまま残し、白目とハイライトは白で塗る
 - 16 マスを、鼻の位置でそろえて切り出す。表情を替えても、鼻が動かない
 - 頭の表面へ正面から線を当て、8 mm 浮かせた 0.594 m 四方の板に貼る
 - 絵の位置をずらして切り替える。替える前に、まばたきを 0.1 秒はさみ、口の面は 1 秒あたり 18 の速さで目標へ近づける。口が「ω」でない表情では、目だけを閉じる
@@ -395,9 +438,9 @@ T ポーズですべての骨の回転を 0 にそろえています。そのた
 - 骨 18 本の名前、親子、回転 0
 - 体の面に穴がないこと
 - 動き 7 つと、ソケットがあること
-- 頭 4 つが幅 1.10、高さ 1.12、奥行 0.88 m、150,000 バイト以内(長い耳と垂れた耳が入るように、Cyberkemono の頭だけ上限を上げた)
+- 頭 12 個が幅 1.25、高さ 1.12、奥行 0.90 m、150,000 バイト以内(大きな耳、角、たてがみが入るように、Cyberkemono の頭だけ上限を上げた)
 
-検査は `npm run cyber` で、作り直しと一緒に動きます。上のほかに、装備の三角形(5,000 以内)と、体と頭の合計(30,000 以内。今は最大 29,842)を調べます。動き 7 つでは、体と尻尾が床より 10 mm 以上、下へ出ないことも確かめます。見本との輪郭の差は、数値と画像で出します。
+検査は `npm run cyber` で、作り直しと一緒に動きます。上のほかに、装備の三角形(5,000 以内)と、体と頭の合計(30,000 以内。今は最大 29,944)を調べます。動き 7 つでは、体と尻尾が床より 10 mm 以上、下へ出ないことも確かめます。見本との輪郭の差は、数値と画像で出します。
 
 ### わかっている弱点
 
@@ -411,8 +454,10 @@ T ポーズですべての骨の回転を 0 にそろえています。そのた
 - UV 展開をしていないので、模様や汚れの画像はまだ貼れない
 - イヌの鼻の上端は、バイザーを付けると枠の下に隠れる
 - 手を振る動き(wave)は、決まりの動きに入っているが、まだ作っていない
-- イヌの耳は、頭の幅の上限 1.10 m に収めるため、見本より片側で最大 5 px(1 cm)狭い。背中側の折り目も浅い
+- イヌの耳は、見本より片側で最大 5 px(1 cm)狭い。前の上限 1.10 m に合わせた形のまま。背中側の折り目も浅い
 - ウサギはヘッドセットの箱が耳の中に入らず、耳の外側の付け根に付く
+- ライオンのたてがみは、房の並びと向きが見本と細かく違う。横の輪郭の差は平均 12 px で、12 体の中で最も大きい
+- ドラゴンのひれは、見本では 1 枚の膜の先が分かれている。今は、とげを 3 本ずつ並べている
 
 ## メンターの回答と対応
 
@@ -430,8 +475,8 @@ T ポーズですべての骨の回転を 0 にそろえています。そのた
 
 ## 次に見てほしいところ
 
-1. キツネの頬の毛とイヌの耳は、ヘッドセットを付けると形が変わります。この見え方でよいですか。
-2. 次は、残りの 4 体と、部品としての登録のどちらを先に進めるのがよいですか。
+1. キツネの頬の毛、イヌの耳、ヒツジの角などは、ヘッドセットを付けると形が変わります。この見え方でよいですか。
+2. 48 の配色のうち、色を直したいものはありますか。特に、黒い体の素顔(線の縁だけを明るくした)の見え方を見てください。
 
 ## 全部の値は、スクリプトにある
 
@@ -445,17 +490,17 @@ npm run cyber
 blender -b -P scripts/blender/cyber_cat.py -- build/cyber/glb
 node scripts/print-sheet.mjs assets/source/faces/print.jpg build/cyber/print_sheet.png
 node scripts/decal-face.mjs build/cyber/glb/head_cyber_cat_01.glb demo/public/drafts/cyber/face_print_cat_01.glb build/cyber/print_sheet.png 0.594 -0.0495
-# ほかの 3 体。頭と、プリントの板だけを作る
+# ほかの 11 体。頭と、プリントの板だけを作る。板の数値は、頭と一緒に書き出す JSON の値
 blender -b -P scripts/blender/cyber_cat.py -- build/cyber/glb fox
 blender -b -P scripts/blender/cyber_cat.py -- build/cyber/glb dog
 blender -b -P scripts/blender/cyber_cat.py -- build/cyber/glb rabbit
 node scripts/decal-face.mjs build/cyber/glb/head_cyber_fox_01.glb demo/public/drafts/cyber/face_print_fox_01.glb build/cyber/print_sheet.png 0.594 -0.0695 0.8
 node scripts/decal-face.mjs build/cyber/glb/head_cyber_dog_01.glb demo/public/drafts/cyber/face_print_dog_01.glb build/cyber/print_sheet.png 0.594 -0.0475
 node scripts/decal-face.mjs build/cyber/glb/head_cyber_rabbit_01.glb demo/public/drafts/cyber/face_print_rabbit_01.glb build/cyber/print_sheet.png 0.594 -0.0465
-# 4 体をまとめて圧縮し、検査する
+# 12 体をまとめて圧縮し、検査する
 node scripts/cyber-pack.mjs build/cyber/glb demo/public/drafts/cyber
 node scripts/validate.mjs --body demo/public/drafts/cyber/body_cyber_cat_01.glb
-node scripts/validate.mjs demo/public/drafts/cyber/head_cyber_cat_01.glb   # fox、dog、rabbit も同じ
+node scripts/validate.mjs demo/public/drafts/cyber/head_cyber_cat_01.glb   # ほかの頭も同じ
 ```
 
 ## スクリプトの全文
@@ -467,7 +512,7 @@ node scripts/validate.mjs demo/public/drafts/cyber/head_cyber_cat_01.glb   # fox
 ```python
 """Cyberkemono。ネコの頭、共通の体、ソケットごとの装備を別々の GLB に書き出す。動物の名前を付けると、その頭だけを書き出す。
 
-blender -b --python-exit-code 1 -P scripts/blender/cyber_cat.py -- <出力先> [fox | dog | rabbit]
+blender -b --python-exit-code 1 -P scripts/blender/cyber_cat.py -- <出力先> [cyber_animals.py にある名前]
 Blender の Z が上、-Y が正面、+X がキャラの左。寸法は三面図(1 m = 467 px、足裏 y=972)から取った。
 """
 import json
@@ -501,6 +546,7 @@ PAINT = {  # 名前, 色, 粗さ, 発光, 金属, 不透明度
     "skin": ("mat_skin", "#f3f2f1", 0.58, 0, 0, 1),
     "belly": ("mat_primary", "#e0dfde", 0.66, 0, 0, 1),
     "nose": ("mat_nose", "#1c1b1c", 0.36, 0, 0, 1),
+    "accent": ("mat_accent", "#d8d5d0", 0.50, 0, 0, 1),
     "shell": ("mat_outfit_primary", "#dfe2e6", 0.34, 0, 0.0, 1),
     "dark": ("mat_outfit_accent", "#4c5058", 0.50, 0, 0.08, 1),
     "ash": ("mat_outfit_ash", "#74777c", 0.46, 0, 0.12, 1),
@@ -595,8 +641,8 @@ def loft(bm, sections, seg=36, sub=6):
     bm.faces.new(rows[-1])
 
 
-def melt(name, build, key, tris, voxel=0.007, smooth=8, press=None, blend=None, more=45, keep=None):
-    """重ねた形を 1 枚の面にする。blend は、つなぎ目だけを余分にならす重み。press は、そのあと点を押し引きする関数。keep は、三角形を細かく残す所。"""
+def melt(name, build, key, tris, voxel=0.007, smooth=8, press=None, blend=None, more=45, keep=None, trim=None):
+    """重ねた形を 1 枚の面にする。blend は、つなぎ目だけを余分にならす重み。press は、そのあと点を押し引きする関数。keep は、三角形を細かく残す所。trim は、ほかの形に隠れるので捨てる所。"""
     bm = bmesh.new()
     build(bm)
     o = obj(name, bm, key, 0)
@@ -618,6 +664,13 @@ def melt(name, build, key, tris, voxel=0.007, smooth=8, press=None, blend=None, 
     if press:
         for v in o.data.vertices:
             press(v.co)
+    if trim:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        gone = {v for v in bm.verts if trim(v.co)}
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v in gone for v in f.verts)], context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
     now = sum(len(p.vertices) - 2 for p in o.data.polygons)
     d = o.modifiers.new("e", "DECIMATE")
     d.ratio = min(1, tris / now)
@@ -801,7 +854,14 @@ EAR_IN = [(176, 219), (185, 236), (188, 268), (187, 305), (182, 334), (170, 352)
 EAR_N = V((.52, -.854, .02)).normalized()  # 開口の向き
 EAR_Y = -.069  # 開口の面の前後の位置
 EAR_BACK, EAR_DEEP, EAR_SINK = (.245, .115, 1.3), (.125, .030), .010  # 外側と内側の膨らみ(後ろ、下、反り)、内側の端を頭へ沈める量
-TUFTS, FLAP, FACE_Y, EAR_UNIT, NOSE, NOSE_3D = [], [], 0, True, None, None
+TUFTS, FLAP, FACE_Y, EAR_UNIT, NOSE, NOSE_3D, MOUTH_H, MOUTH_W = [], [], 0, True, None, None, 1, 1
+# 2 組目の 8 体で足した項目。意味は cyber_animals.py に書いた
+BALLS, PITS, MASK, PAINT_AT, HOOD, ACCENT, CREST, RIBS, LOCKS, TIERS = [], [], [], None, None, [], [], 0, None, []
+SNOUT, SHEET, TURN, TUCK, SHIFT, PRINT_NOSE, MOUTH_DROP, TRIS = [], [], None, False, (0, 0), True, 0, 15000
+EAR_EDGE = .35  # 耳の中の色の境目。0 で開口の線、1 で耳の外の輪郭
+spot = lambda x, s, y: V((x, s, 972 - y)) * PX  # 見本の px(顔の中心から、前後、上から)を m に直す
+size3 = lambda r: V((r,) * 3 if isinstance(r, (int, float)) else r) * PX
+both = lambda x: (1, -1) if x else (1,)  # 真ん中の物は 1 つ、ほかは左右に 1 つずつ
 KIND = ARGS[1] if len(ARGS) > 1 else "cat"
 if KIND != "cat":  # 三面図の px は、足裏の高さが 25 px 違う
     sys.path.insert(0, HERE)
@@ -814,6 +874,11 @@ if KIND != "cat":  # 三面図の px は、足裏の高さが 25 px 違う
     globals().update(shape)
     SKULL_T, FRONT_T = table(SKULL), table(FRONT)
     EAR_N = V(EAR_N).normalized()
+    if HOOD:
+        SHELL_T, CUT = table([(r[0] + 25, *r[1:]) for r in HOOD["SHELL"]]), HOOD["CUT"]
+    if MASK:
+        half = [(q.x, q.y) for q in curve([V((x, y, 0)) for x, y in MASK], 3)]
+        MASK = half + [(-x, y) for x, y in half[-2:0:-1]]
 
     def relief(x, z, flat=0):
         """ネコ以外の顔の起伏。横顔の線から頭の丸みを引いた分を、口元の出にする。"""
@@ -822,6 +887,8 @@ if KIND != "cat":  # 三面図の px は、足裏の高さが 25 px 違う
         far = look(FRONT_T, y)[0] if FRONT[0][0] < y < FRONT[-1][0] else base
         d = max(0, far - base) * PX * math.exp(-(ax / MUZZLE_W[0]) ** MUZZLE_W[1])
         d -= .021 * math.exp(-((ax - .172) / .078) ** 2 - ((z - 1.190 - FACE_Y) / .072) ** 2)
+        for px, py, r, deep in PITS:
+            d -= deep * PX * math.exp(-(((ax / PX - px) ** 2 + (972 - z / PX - py) ** 2) / r ** 2))
         if not NOSE:
             return d
         h, sx, sy, out = NOSE
@@ -861,6 +928,24 @@ def ear(bm, s):
             bm.faces.new(f if s > 0 else f[::-1])
 
 
+def inside(poly, x, y):
+    """多角形の縁までの距離(px)。内側が正。"""
+    far, within = 1e9, False
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        dx, dy = bx - ax, by - ay
+        t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / max(dx * dx + dy * dy, 1e-9)))
+        far = min(far, (x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2)
+        if (ay > y) != (by > y) and x < dx * (y - ay) / dy + ax:
+            within = not within
+    return math.sqrt(far) * (1 if within else -1)
+
+
+def skull_front(p):
+    """p と同じ横と高さの所の、頭の丸みの前の面(m)。"""
+    w, f, b = (max(abs(v), 1e-3) * PX for v in look(SKULL_T, 997 - p[2] / PX))
+    return (b - f) / 2 - (b + f) / 2 * max(0, 1 - (abs(p[0]) / w) ** ROUND) ** (1 / ROUND)
+
+
 FLAP_ROUND = 2.8  # 垂れた耳の断面の丸み。2 で楕円、大きいほど縁が太い
 
 
@@ -896,6 +981,206 @@ def flap(bm, s):
     bm.faces.new(rows[-1])
 
 
+def fold(bm, s):
+    """前へ折れた耳。点の格子をなめらかな曲面にして、縁の丸い厚みを付ける。"""
+    lines = [curve([spot(*p) for p in row], 5) for row in SHEET]
+    grid = [list(r) for r in zip(*(curve(line, 5) for line in zip(*lines)))]  # 縦の線ごとに、付け根から先へ
+    n, m = len(grid), len(grid[0])
+    up = [[(grid[min(i + 1, n - 1)][j] - grid[max(i - 1, 0)][j]).cross(grid[i][min(j + 1, m - 1)] - grid[i][max(j - 1, 0)]).normalized() for j in range(m)] for i in range(n)]
+    thick = lambda i, j: 12 * PX * max(.12, (1 - abs(2 * i / (n - 1) - 1) ** 7) * (1 - (j / (m - 1)) ** 9)) ** .5
+    sides = [[[bm.verts.new((lambda p: (p.x * s, p.y, p.z))(grid[i][j] + up[i][j] * k * thick(i, j))) for j in range(m)] for i in range(n)] for k in (1, -1)]
+    a, b = sides
+    for i in range(n - 1):
+        for j in range(m - 1):
+            bm.faces.new((a[i][j], a[i + 1][j], a[i + 1][j + 1], a[i][j + 1]))
+            bm.faces.new((b[i][j], b[i][j + 1], b[i + 1][j + 1], b[i + 1][j]))
+    edge = [(i, 0) for i in range(n)] + [(n - 1, j) for j in range(1, m)] + [(i, m - 1) for i in range(n - 2, -1, -1)] + [(0, j) for j in range(m - 2, 0, -1)]
+    for (i, j), (k, l) in zip(edge, edge[1:] + edge[:1]):
+        bm.faces.new((a[i][j], b[i][j], b[k][l], a[k][l]))
+
+
+def tube(bm, points, seg=16, ribs=0):
+    """(x, s, y, 半径) の点を通る、太さの変わる管。先は丸く閉じる。"""
+    path = curve([V((*spot(*p[:3]), p[3] * PX)) for p in points], 24 if ribs else 6)
+    n = len(path)
+    at, up, rows = [V(p[:3]) for p in path], V((0, 0, 1)), []
+    for i in range(n):
+        t = (at[min(i + 1, n - 1)] - at[max(i - 1, 0)]).normalized()
+        up = (up - t * up.dot(t)).normalized()  # 前の輪の向きを引き継ぐ。ねじれない
+        r = path[i][3]
+        if ribs:
+            k = i / (n - 1) * ribs
+            r *= 1 - .10 * math.exp(-((k - round(k)) / .055) ** 2) * (0 < round(k) < ribs)
+        rows.append((at[i], t, up.copy(), r))
+    c, t, u, r = rows[-1]
+    rows += [(c + t * r * math.sin(a), t, u, max(r * math.cos(a), 1e-5)) for a in (.4, .8, 1.2, 1.5)]
+    rings = [[bm.verts.new(c + (u * math.cos(2 * math.pi * i / seg) + t.cross(u) * math.sin(2 * math.pi * i / seg)) * r) for i in range(seg)] for c, t, u, r in rows]
+    for a, b in zip(rings, rings[1:]):
+        for i in range(seg):
+            bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+
+
+def horns():
+    """角、とげ、ひれ。"""
+    def build(bm):
+        for list_, sides in ((ACCENT, (1, -1)), (CREST, (1,))):
+            for points in list_:
+                for s in sides:
+                    p = [(q[0] * s, *q[1:]) for q in points]
+                    if len(p) == 2 and not isinstance(p[0][3], (int, float)):
+                        hull(bm, [(spot(*q[:3]), size3(q[3])) for q in p], 24)
+                    else:
+                        tube(bm, p, ribs=RIBS)
+    if not RIBS:
+        return melt("horns", build, "accent", 14900 - TRIS - (430 if NOSE_3D else 0), .0042, 7, trim=lambda co: skull_in(co) < .90)
+    bm = bmesh.new()
+    build(bm)
+    o = obj("horns", bm, "accent", 0)
+    d = o.modifiers.new("e", "DECIMATE")
+    d.ratio = 2800 / sum(len(p.vertices) - 2 for p in o.data.polygons)
+    apply(o)
+    return o
+
+
+def shell_at(angle, y):
+    """毛の丸みの、向き angle(真後ろが 180 度)、高さ y の点(px)。"""
+    w, f, b = (abs(v) for v in look(SHELL_T, y + 25))
+    c, d = math.sin(angle), -math.cos(angle)
+    r = ((abs(c) / max(w, 1e-3)) ** ROUND + (abs(d) / max((b + f) / 2, 1e-3)) ** ROUND) ** (-1 / ROUND)
+    return c * r, (b - f) / 2 + d * r
+
+
+def hood():
+    """頭にかぶさる毛。顔の側は、頭の中へ沈めて見えなくする。"""
+    def build(bm):
+        rows, seg = [], 240
+        for y, w, f, b in SHELL_T[1:-1]:
+            row = []
+            for i in range(seg):
+                a = 2 * math.pi * i / seg
+                x, k = shell_at(a, y - 25)
+                p = V((x, k, 0))
+                hide = step(-3, 3, inside(CUT, k, y - 25))
+                if hide:
+                    sw, sf, sb = (abs(v) for v in look(SKULL_T, y))
+                    c, d = math.sin(a), -math.cos(a)
+                    r = .92 * ((abs(c) / max(sw, 1e-3)) ** ROUND + (abs(d) / max((sb + sf) / 2, 1e-3)) ** ROUND) ** (-1 / ROUND)
+                    p = p.lerp(V((c * r, (sb - sf) / 2 + d * r, 0)), hide)
+                row.append(bm.verts.new(spot(p.x, p.y, y - 25)))
+            rows.append(row)
+        for a, b in zip(rows, rows[1:]):
+            for i in range(seg):
+                bm.faces.new((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]))
+        bm.faces.new(rows[0])
+        bm.faces.new(rows[-1][::-1])
+        for x, k, y, r in HOOD["BALLS"]:
+            for s in both(x):
+                hull(bm, [(spot(x * s, k, y), size3(r))])
+    return melt("hood", build, HOOD["KEY"], HOOD["TRIS"], .0045, HOOD.get("SOFT", 5), trim=lambda co: skull_in(co) < .97)
+
+
+def locks():
+    """毛の束。先の尖った、稜線のある房を重ねる。"""
+    bm, middle = bmesh.new(), V((0, 8, 0))
+    section = [(-1, 0), (-.62, .72), (-.22, .70), (.10, 1), (.60, .74), (1, 0), (0, -1)]
+
+    def tuft(points, wide, thick, root, fine=3, deep=.5):
+        path = curve([V(p) for p in points], fine)
+        n, rings = len(path), []
+        for i, p in enumerate(path):
+            t = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
+            up = V((p.x, p.y - middle.y, (p.z - 400) * .8))
+            up = (up - t * up.dot(t)).normalized()
+            k = i / (n - 1)
+            grow = root + (1 - root) * math.sin(math.pi / 2 * k / .35) if k < .35 else max(.04, 1 - ((k - .35) / .65) ** 1.7)
+            across = t.cross(up)
+            rings.append([bm.verts.new(spot(*(p + across * u * wide * grow + up * (h if h > 0 else -deep * (h < 0)) * thick * grow ** .8))) for u, h in section])
+        for a, b in zip(rings, rings[1:]):
+            for i in range(len(section)):
+                j = (i + 1) % len(section)
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1])
+
+    for points, wide, thick in LOCKS["CENTER"]:
+        tuft(points, wide, thick, .15, 3, 1.3)
+    for points, wide, thick in LOCKS["MIRROR"]:
+        for s in (1, -1):
+            tuft([(x * s, k, y) for x, k, y in points], wide, thick, .5)
+    for y0, y1, lift, wide, start, gap in TIERS:
+        for i in range(9):
+            deg = start + gap * i
+            if deg > 181:
+                break
+            for s in both(0 if deg > 179 else 1):
+                points = []
+                for j in range(5):
+                    k = j / 4
+                    y = mix(y0, y1, k)
+                    x, d = shell_at(math.radians(deg), min(y, 500))
+                    out = V((x, d - middle.y, 0)).normalized() * (-22 + 26 * step(0, .35, k) + lift * k ** 2.2)
+                    points.append(((x + out.x) * s, d + out.y, y))
+                tuft(points, wide, 17, .8, 2)
+    return obj("locks", bm, "accent", 58)
+
+
+def snout():
+    """平たい楕円の鼻。穴を 2 つくぼませる。"""
+    line = [(q.x, q.y) for q in curve([V((x, y, 0)) for x, y in SNOUT], 4)]
+    line = line + [(-x, y) for x, y in line[-2:0:-1]]
+    cy = (SNOUT[0][1] + SNOUT[-1][1]) / 2
+    bm, rows = bmesh.new(), []
+    # (輪郭に対する倍率, 前の面からの奥行 px)
+    steps = [(i / 26, 0) for i in range(24)] + [(.93, .8), (.97, 2.8), (.995, 6), (1.0, 11), (.99, 22), (.98, 60)]
+    for r, back in steps:
+        ring = []
+        for x, y in line if r else [(0, cy)]:
+            x, y = x * r, cy + (y - cy) * r
+            pit = 9 * math.exp(-(((abs(x) - 28) / 9) ** 2 + ((y - 469) / 16) ** 2) ** 2)
+            ring.append(bm.verts.new(spot(x, mix(-201, -193, step(425, 520, y)) + back + pit, y)))
+        rows.append(ring)
+    n = len(line)
+    for a, b in zip(rows, rows[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((a[0], b[i], b[j]) if len(a) == 1 else (a[i], b[i], b[j], a[j]))
+    o = obj("nose", bm, "nose", 0)
+    d = o.modifiers.new("e", "DECIMATE")
+    d.ratio = 1500 / sum(len(p.vertices) - 2 for p in o.data.polygons)
+    apply(o)
+    return o
+
+
+def paint(o):
+    """口元か顔の面を、腹と同じ材質に分ける。境目の線で面を切るので、縁がぎざつかない。"""
+    if PAINT_AT == "mask":
+        field = lambda p: -inside(MASK, p.x / PX, 972 - p.z / PX) / 10 if p.y < -.05 else 1
+    else:
+        balls = [(spot(x * s, k, y), size3(r)) for x, k, y, r in BALLS for s in both(x)]
+        field = lambda p: min(sum(((p[i] - c[i]) / r[i]) ** 2 for i in range(3)) for c, r in balls) - 1.06 if p.y < -.05 else 1
+    if "mat_primary" not in o.data.materials:
+        o.data.materials.append(mat("belly"))
+    slot = o.data.materials.find("mat_primary")
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    value = {v: field(v.co) for v in bm.verts}
+    cross = []
+    for e in bm.edges:
+        p, q = (value[v] for v in e.verts)
+        if p * q < 0 and .02 < p / (p - q) < .98:
+            cross.append((e, e.verts[0], p / (p - q)))
+    cut = [bmesh.utils.edge_split(e, v, t)[1] for e, v, t in cross]
+    bmesh.ops.connect_verts(bm, verts=cut)
+    for f in bm.faces:
+        if field(f.calc_center_median()) < 0:
+            f.material_index = slot
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(o.data)
+    bm.free()
+
+
 def nose(head):
     """立体の鼻。頭の面から盛り上がる、角の丸い逆三角形。縁は頭の中へ沈める。"""
     half, out = NOSE_3D
@@ -919,6 +1204,23 @@ def nose(head):
     return obj("nose", bm, "nose", 0)
 
 
+def dodge(co, kind):
+    """耳当てをよける。turn は、横へ出た耳とひれを、付け根から後ろへずらして回す。tuck は、毛を耳当ての下へ寄せる。"""
+    x, y, z = co
+    w, f, b = (abs(q) for q in look(SHELL_T if HOOD else SKULL_T, max(300, min(505, 997 - z / PX))))
+    wall = lambda k: w * max(0, 1 - (abs(k - (b - f) / 2) / ((b + f) / 2)) ** ROUND) ** (1 / ROUND) * PX
+    side = math.copysign(1, x)
+    over = abs(x) - wall(y / PX)
+    if kind == "tuck":
+        near = 1 - step(.140, .185, math.hypot(y - .048, z - 1.193))
+        return V((x - side * max(0, over - 2 * PX) * near * (abs(x) > .25), y, z))
+    k = 1 if kind == "spin" else step(0, .03, over) * step(-.15, -.08, y)  # spin は、ひれのように、別の形をそのまま動かす
+    k *= abs(x) > .20
+    a, back = math.radians(TURN[0]) * k, TURN[1] * k
+    u, v = abs(x) - wall(30), y - 30 * PX
+    return V((side * (wall(30 + back) + u * math.cos(a) - v * math.sin(a)), (30 + back) * PX + u * math.sin(a) + v * math.cos(a), z)) if k else V(co)
+
+
 def headset_fit(o):
     """ヘッドセットを付けたときの変形。頬の毛は耳当ての下へ寄せ、垂れた耳は耳当ての外側へかぶせる。"""
     o.shape_key_add(name="Basis")
@@ -926,6 +1228,10 @@ def headset_fit(o):
     rows = table(FLAP, 3) if FLAP else None
     for v, k in zip(o.data.vertices, key.data):
         x, y, z = v.co
+        if TURN or TUCK:
+            for g in v.groups:
+                k.co = dodge(v.co, o.vertex_groups[g.group].name)
+            continue
         out = step(1.01, 1.05, skull_in(v.co))
         row = 997 - z / PX
         if out <= 0 or abs(x) < .28:
@@ -943,7 +1249,8 @@ def headset_fit(o):
 
 
 def ear_inner(o):
-    """耳の内側を、腹と同じ材質(mat_primary)に分ける。開口の線に沿って面を切り、境目をまっすぐにする。"""
+    """耳の内側を、腹と同じ材質(mat_primary)に分ける。縁の上の線に沿って面を切り、境目をまっすぐにする。
+    線を耳の中の壁に置くと、壁が線とほぼ平行なので、境目がぎざつく。"""
     o.data.materials.append(mat("belly"))
     bm = bmesh.new()
     bm.from_mesh(o.data)
@@ -952,11 +1259,11 @@ def ear_inner(o):
         a = V((-n.y * s, n.x * s, 0)).normalized()
         b = n.cross(a)
         loop = []
-        for q in curve([V((x * PX, 0, high(y))) for x, y in EAR_IN], 2, True):
+        for q in curve([V((mix(x, u, EAR_EDGE) * PX, 0, high(mix(y, v, EAR_EDGE)))) for (x, y), (u, v) in zip(EAR_IN, EAR_OUT)], 2, True):
             q = V((q.x * s, EAR_Y + (EAR_N.x * (q.x - .225) + EAR_N.z * (q.z - 1.53)) / -EAR_N.y, q.z))
             loop.append(q)
         c = sum(loop, V()) / len(loop)
-        flat = [V(((q - c).dot(a), (q - c).dot(b))) * .97 for q in loop]
+        flat = [V(((q - c).dot(a), (q - c).dot(b))) for q in loop]
         see = lambda f: f.normal.dot(n) > .02 and -.150 < (f.calc_center_median() - c).dot(n) < .012
         near = lambda f: V(((f.calc_center_median() - c).dot(a), (f.calc_center_median() - c).dot(b)))
         for u, v in zip(flat, flat[1:] + flat[:1]):  # 線の近くの面だけを切る
@@ -966,15 +1273,31 @@ def ear_inner(o):
             geom = list({e for f in faces for e in f.edges}) + faces + list({w for f in faces for w in f.verts})
             if faces:
                 bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=c + a * u.x + b * u.y, plane_no=(a * d.y - b * d.x).normalized())
+        def opening(f):
+            p, inside = near(f), False
+            for u, v in zip(flat, flat[1:] + flat[:1]):
+                if (u.y > p.y) != (v.y > p.y) and p.x < (v.x - u.x) * (p.y - u.y) / (v.y - u.y) + u.x:
+                    inside = not inside
+            return inside
+
+        # 頭の丸みとの境目も、線の上で切る
+        cross = []
+        for e in {e for f in bm.faces if f.normal.dot(n) > 0 and (f.calc_center_median() - c).dot(n) < .08 and opening(f) for e in f.edges}:
+            p, q = (skull_in(v.co) - 1.03 for v in e.verts)
+            if p * q < 0 and .02 < p / (p - q) < .98:
+                cross.append((e, e.verts[0], p / (p - q)))
+        cut = [bmesh.utils.edge_split(e, v, t)[1] for e, v, t in cross]
+        bmesh.ops.connect_verts(bm, verts=cut)
         bm.normal_update()
-        for f in bm.faces:
-            if see(f) and skull_in(f.calc_center_median()) > 1.008:  # 頭の丸みは、体の色のまま
-                p, inside = near(f), False
-                for u, v in zip(flat, flat[1:] + flat[:1]):
-                    if (u.y > p.y) != (v.y > p.y) and p.x < (v.x - u.x) * (p.y - u.y) / (v.y - u.y) + u.x:
-                        inside = not inside
-                if inside:
-                    f.material_index = 1
+        within = lambda f: f.normal.dot(n) > -.1 and opening(f) and skull_in(f.calc_center_median()) > 1.03  # 耳の裏と、頭の丸みは、体の色のまま
+
+        todo = [f for f in bm.faces if see(f) and within(f)]
+        for f in todo:
+            f.material_index = 1
+        while todo:  # 影になる壁は、つながりをたどって塗る。縁の線で止まるので、耳の裏へは回らない
+            for f in {g for e in todo.pop().edges for g in e.link_faces if g.material_index == 0 and within(g)}:
+                f.material_index = 1
+                todo.append(f)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
     bm.to_mesh(o.data)
     bm.free()
@@ -996,21 +1319,37 @@ def head():
                 bm.faces.new((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]))
         bm.faces.new(rows[0])
         bm.faces.new(rows[-1][::-1])
+        for x, k, y, r in BALLS:
+            for s in both(x):
+                hull(bm, [(spot(x * s, k, y), size3(r))])
         for s in (-1, 1):
-            (flap if FLAP else ear)(bm, s)
+            if FLAP or SHEET or EAR_OUT:
+                (flap if FLAP else fold if SHEET else ear)(bm, s)
             for (tx, ts, ty), (x, k, y), wide, tall in TUFTS:  # 頬の毛。付け根の楕円から、先端の小さな玉まで
                 hull(bm, [((s * x * PX, k * PX, high(y + 25)), (24 * PX, wide * PX, tall * PX)), ((s * tx * PX, ts * PX, high(ty + 25)), (4 * PX,) * 3)])
 
     def face(co):
         if co.y < -.05:
-            co.y -= relief(co.x, co.z) * step(-.05, -.22, co.y)
+            d = relief(co.x, co.z)
+            if BALLS and d > 0:  # 玉がすでに出ている分は、足さない
+                d = max(0, d - max(0, skull_front(co) - co.y))
+            if MASK:
+                d -= 5 * PX * step(0, 5, inside(MASK, co.x / PX, 972 - co.z / PX))
+            co.y -= d * step(-.05, -.22, co.y)
 
     def seam(co):  # 耳の付け根
-        if abs(co.x) < .08 or co.z < (1.44 if FLAP else 1.32) or co.y > .27:
+        if BALLS and co.y < -.2:  # 口元の玉のつなぎ目
+            return .3 * (1 - step(1.1, 1.5, min(sum(((abs(co[i]) if i == 0 else co[i]) / PX - c[i]) ** 2 / (r[i] ** 2) for i in range(3)) for c, r in lumps)))
+        if abs(co.x) < .08 or co.z < root or co.y > .27 or co.y < -.21:
             return 0
         return 1 - step(1.02, 1.17, skull_in(co))
 
-    return melt("mesh_head", solid, "skin", 15000, 0.0042, 9, face, seam, keep=lambda co: .97 * step(-.26, -.31, co.y) * (1 - step(.10, .14, abs(co.x))) * step(.955, .975, co.z) * (1 - step(1.10, 1.13, co.z)))
+    def covered(co):  # 毛の下になる頭の面
+        return skull_in(co) < 1.02 and inside(CUT, co.y / PX, 972 - co.z / PX) < -14
+
+    lumps = [((x, k, 972 - y), r) for x, k, y, r in BALLS]
+    root = 1.44 if FLAP else 1.32 if KIND in ("cat", "fox", "rabbit") else high(max(y for _, y in EAR_OUT) + 25) if EAR_OUT else 1.32
+    return melt("mesh_head", solid, "skin", TRIS, 0.0042, 9, face, seam, trim=covered if HOOD else None, keep=lambda co: .97 * step(-.26, -.31, co.y) * (1 - step(.10, .14, abs(co.x))) * step(.955, .975, co.z) * (1 - step(1.10, 1.13, co.z)))
 
 
 # 胴の断面。(高さ, 横の半径, 中心 y, 前後の半径)
@@ -1691,18 +2030,36 @@ def shift(o, by):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 os.makedirs(OUT, exist_ok=True)
 skull = head()
-if not FLAP:
+if EAR_OUT and not FLAP:
     ear_inner(skull)
 if KIND != "cat":
-    if FLAP or TUFTS:
+    if PAINT_AT:
+        paint(skull)
+    tip = [nose(skull)] if NOSE_3D else [snout()] if SNOUT else []
+    more = ([hood()] if HOOD else []) + ([horns()] if ACCENT else []) + ([locks()] if LOCKS else [])
+    for o in [skull] + more:  # ヘッドセットのよけ方を、形ごとに決めておく
+        way = "tuck" if TUCK and o.name in ("hood", "locks") else "turn" if TURN and o.name == "mesh_head" else "spin" if TURN and TURN[2] and o.name == "horns" else None
+        if way:
+            o.vertex_groups.new(name=way).add([v.index for v in o.data.vertices if way == "tuck" or not TURN[2] or v.co.z < high(TURN[2] + 25)], 1, "REPLACE")
+    if more:
+        skull = join([skull] + more, "mesh_head")
+    if FLAP or TUFTS or TURN or TUCK:
         headset_fit(skull)
+        skull.vertex_groups.clear()
     if not EAR_UNIT:
         skull["hidesEarUnit"] = True
-    parts = [skull] + ([nose(skull)] if NOSE_3D else [])
+    if not PRINT_NOSE:
+        skull["hidesPrintNose"] = True
+    if PAINT_AT:
+        skull["paintedFace"] = PAINT_AT  # プリントの線の色を、塗った面に合わせる
+    parts = [skull] + tip
     for o in parts:
         shade(o)
         shift(o, NECK)
-    export(f"head_cyber_{KIND}_01", parts + [socket(n, None, SOCKET[n] - NECK) for n in RIG["modularSlots"]["head"]["sockets"]])
+    ahead = {"socket_face_eyes": V((0, -SHIFT[0], SHIFT[1])) * PX}  # 口元の出た頭では、バイザーを少し前と上へ
+    export(f"head_cyber_{KIND}_01", parts + [socket(n, None, SOCKET[n] - NECK + ahead.get(n, V())) for n in RIG["modularSlots"]["head"]["sockets"]])
+    with open(f"{OUT}/head_cyber_{KIND}_01.json", "w") as f:  # プリントの板の作り方
+        json.dump({"shift": FACE_Y - SHIFT[1] * PX, "squash": MOUTH_H, "drop": MOUTH_DROP, "wide": MOUTH_W}, f)
     print("EXPORTED")
     sys.stdout.flush()
     os._exit(0)
@@ -1764,7 +2121,7 @@ export("tail_mech_01", chain)
 print("EXPORTED")
 ```
 
-### キツネ、イヌ、ウサギの寸法の表
+### ネコ以外の 11 体の寸法の表
 
 `scripts/blender/cyber_animals.py`
 
@@ -1780,12 +2137,14 @@ EAR_UNIT False なら、ヘッドセットの耳の箱を隠す
 FACE_Y   プリントの上下のずれ(m)。鼻の絵を、立体の鼻に合わせる
 MOUTH_H  プリントの、鼻より下の縦の倍率。口元があごへ早く回り込む頭で、大きく開けた口をあごの手前に収める。無ければ 1
 """
+import math
+
 TOP = [(225, 0, 0, 0), (227.5, 34, -28, 34), (233, 62, -48, 60), (243, 88, -73, 84), (258, 114, -99, 111), (275, 135, -119, 132), (295, 153, -136, 148), (315, 167, -147, 159)]
 LOW_B = [(455, 172), (475, 165), (495, 154), (515, 138), (535, 115), (551, 90), (562, 62), (568, 32)]
 
 
 def low(widths, fronts):
-    """あごまでの下半分。後ろの線は、4 体で同じ。"""
+    """あごまでの下半分。後ろの線は、どの動物も同じ。"""
     return [(y, w, f, b) for (y, b), w, f in zip(LOW_B, widths, fronts)] + [(570, 0, 0, 0)]
 
 
@@ -1822,6 +2181,278 @@ ANIMALS = {
         EAR_N=(.35, -.935, .05), EAR_Y=-.022, EAR_BACK=(.135, .110, 1), EAR_DEEP=(.075, .030), EAR_SINK=0,
     ),
 }
+
+
+def ring(cx, cy, rx, ry, n=12):
+    """耳の縁。上から、外側へ回る。"""
+    return [(cx + rx * math.sin(2 * math.pi * i / n), cy - ry * math.cos(2 * math.pi * i / n)) for i in range(n)]
+
+
+def skull(top, widths, lows):
+    """頭の丸み。top は y=275 から 315 の半幅、widths は 335 から 435、lows は 455 から下の 8 行。"""
+    rows = TOP[:5] + [(y, w, f, b) for (y, _, f, b), w in zip(TOP[5:], top)]
+    rows += [(y, w, -f, b) for y, w, f, b in zip(range(335, 436, 20), widths, (156, 161, 164, 165, 165, 163), (167, 174, 178, 180, 179.5, 177))]
+    return rows + low(lows, (-158, -154, -148, -138, -120, -98, -74, -42))
+
+
+# ここから下は、2 組目の 8 体。足した項目は次のとおり。点は (x, s, y) か (x, s, y, 半径)で、半径は 1 つの数か (横, 前後, 上下)
+#   BALLS      頭に溶け込ませる玉。x が 0 でなければ左右に写す
+#   PAINT_AT   腹と同じ色で塗る所。"snout" は BALLS の範囲、"mask" は MASK の内側
+#   PITS       面のくぼみ (x, y, 半径, 深さ)
+#   HOOD       頭にかぶさる毛。SHELL は丸み、CUT は切り取る顔の側を横から見た形 (s, y)
+#   ACCENT     角など。太さの変わる管。左右に写す。CREST は写さない。RIBS は筋の数
+#   LOCKS      毛の束。(付け根から先への点の列, 幅, 厚み)
+#   TIERS      後ろの毛。(付け根 y, 先 y, 先の浮き, 幅, 角度の始まり, 間隔)。角度は真横が 90、真後ろが 180
+#   SNOUT      平たい鼻の右半分の輪郭
+#   SHEET      折れた耳の、付け根から先までの点の並び
+#   TURN       ヘッドセットを付けたとき、耳を後ろへ動かす (角度, 後ろへのずれ, この高さより下の角やひれも動かす)
+#   TUCK       ヘッドセットを付けたとき、毛を耳当ての下へ寄せる
+#   SHIFT      バイザーを付ける位置のずれ(前、上。px)
+#   PRINT_NOSE False なら、プリントの鼻を消す
+#   MOUTH_DROP プリントの口を下げる長さ(m)。MOUTH_W は、口の横の倍率
+#   TRIS       頭の面の数。無ければ 15000
+ANIMALS["bear"] = dict(
+    SKULL=skull((135, 153, 167), (177, 181, 186, 190, 195, 199), (200, 197.5, 189.5, 175.5, 151.5, 122, 94, 50)),
+    FRONT=[(395, 163), (415, 166), (430, 170), (445, 178), (460, 176), (500, 160), (530, 142), (545, 125), (566, 60)],
+    MUZZLE_W=(.075, 2), NOSE_3D=([(0, 441), (16, 441), (27, 444), (27, 452), (17, 466), (7, 474), (0, 475)], 9), FACE_Y=.018,
+    BALLS=[(0, -146, 485, (80, 47, 57))], PAINT_AT="snout",
+    EAR_OUT=ring(146, 264, 65, 66), EAR_IN=ring(146, 267, 39, 40), EAR_N=(.265, -.964, 0), EAR_Y=-.040, EAR_BACK=(.150, .040, 1.1), EAR_DEEP=(.060, .010), EAR_SINK=0,
+    EAR_UNIT=False, SHIFT=(4, 8), TRIS=14200,
+)
+ANIMALS["mouse"] = dict(
+    SKULL=skull((130, 147, 160), (168, 175, 179, 181.5, 182.5, 189.5), (197, 197.5, 190, 177.5, 154, 123, 94, 50)),
+    FRONT=[(405, 165), (425, 167), (435, 169), (445, 173), (455, 179), (465, 186), (475, 190), (485, 191), (495, 189), (505, 185), (515, 179), (525, 171), (535, 162), (545, 150), (556, 130), (566, 94)],
+    MUZZLE_W=(.150, 2), NOSE_3D=([(0, 454), (12, 455), (21, 459), (22, 466), (14, 476), (6, 481), (0, 482)], 10), FACE_Y=.002,
+    EAR_OUT=ring(200, 271, 86, 114)[:8] + [(112, 322), (84, 262), (106, 200), (148, 166)], EAR_IN=ring(197, 269, 68, 85), EAR_N=(.545, -.838, 0), EAR_Y=-.076, EAR_BACK=(.125, .010, 1), EAR_DEEP=(.055, 0), EAR_SINK=0,
+    EAR_EDGE=.12, EAR_UNIT=False, TRIS=14600,
+)
+ANIMALS["sheep"] = dict(
+    SKULL=skull((122, 134, 144), (150, 155, 158, 161, 164, 166), (167, 165, 159, 145, 125, 100, 75, 40)),
+    FRONT=[(385, 165), (395, 165.7), (405, 167), (425, 169), (435, 171), (445, 175), (455, 183), (465, 189), (475, 190), (485, 189), (495, 188), (505, 184), (515, 178), (525, 172), (535, 164), (545, 152), (556, 131), (566, 89)],
+    MUZZLE_W=(.150, 2), NOSE=(469, .85, .85, .007), FACE_Y=-.004,
+    EAR_OUT=[(200, 353), (222, 359), (246, 371), (270, 382), (289, 394), (281, 410), (260, 423), (236, 428), (212, 423), (186, 410), (168, 385), (176, 360)],
+    EAR_IN=[(205, 381), (224, 387), (246, 392), (264, 395), (275, 398), (266, 407), (250, 415), (234, 418), (216, 413), (198, 404), (186, 394), (193, 384)],
+    EAR_N=(.15, -.85, -.5), EAR_Y=-.194, EAR_BACK=(.105, -.030, 1), EAR_DEEP=(.040, -.010), EAR_SINK=0,
+    HOOD=dict(
+        KEY="belly", TRIS=6000, SOFT=11,
+        SHELL=[(225, 0, 0, 0), (230, 48, -40, 60), (243, 88, -73, 100), (258, 114, -99, 126), (275, 135, -119, 148), (295, 153, -136, 165), (315, 163, -147, 173), (335, 170, -156, 181), (355, 176, -160, 186), (375, 180, -163, 189), (395, 182, -164, 189.5),
+               (415, 184, -163, 188), (435, 185, -161, 185), (455, 185, -158, 179), (475, 183, -154, 171), (495, 178, -148, 159), (515, 168, -138, 143), (535, 142, -120, 118), (551, 115, -98, 89), (562, 87, -74, 74), (568, 46, -42, 32), (570, 0, 0, 0)],
+        CUT=[(-260, 150), (-90, 300), (-64, 345), (-48, 400), (-44, 470), (-48, 510), (-62, 540), (-92, 562), (-92, 620), (-260, 620)],
+        BALLS=[(0, -135, 281, (53, 52, 52)), (78, -116, 273, (41, 46, 46)), (138, -76, 291, (33, 48, 49)), (0, -110, 215, (56, 46, 46)), (0, -36, 214, (54, 58, 57)), (66, -72, 221, (46, 52, 47)), (68, -5, 217, (44, 46, 44)), (0, 36, 216, (50, 46, 48)), (66, 58, 226, (44, 42, 42)),
+               (0, 94, 233, (42, 36, 38)), (112, -28, 246, (42, 44, 42)), (106, 40, 262, (44, 44, 40)), (164, -34, 370, (24, 32, 40)), (169, -17, 439, (28, 34, 42)), (156, -20, 503, (25, 26, 30))],
+    ),
+    ACCENT=[[(106, -30, 243, 32), (138, 5, 222, 40), (174, 45, 221, 39), (208, 78, 244, 35), (226, 82, 282, 31), (229, 58, 310, 28), (214, 26, 320, 26), (197, -3, 309, 21), (190, -9, 286, 14), (192, -5, 264, 5)]], RIBS=9,
+    EAR_EDGE=.05, EAR_UNIT=False, TURN=(40, 60, 0), TUCK=True, TRIS=6800,
+)
+ANIMALS["deer"] = dict(
+    SKULL=skull((135, 151, 162), (169, 175.5, 179, 182, 185, 188), (188, 185.5, 178, 164.5, 141, 111.5, 82, 45)),
+    FRONT=[(385, 165), (395, 165.5), (405, 167), (415, 168), (425, 170), (435, 174), (445, 182), (455, 191), (465, 198), (475, 202), (485, 202), (495, 201), (505, 198), (515, 191), (525, 183), (535, 172), (545, 158), (556, 135), (566, 96)],
+    MUZZLE_W=(.122, 1.8), NOSE_3D=([(0, 463), (17, 464), (27, 468), (25, 476), (12, 486), (0, 489)], 7), FACE_Y=-.018, MOUTH_H=.85,
+    EAR_OUT=[(225, 229), (258, 227), (284, 236), (287, 258), (276, 284), (260, 312), (236, 333), (206, 342), (172, 343), (150, 320), (150, 282), (185, 251)],
+    EAR_IN=[(232, 248), (255, 241), (270, 245), (271, 262), (262, 283), (248, 304), (228, 322), (204, 327), (178, 324), (166, 312), (180, 293), (205, 268)],
+    EAR_N=(.57, -.82, 0), EAR_Y=-.080, EAR_BACK=(.090, .010, 1), EAR_DEEP=(.060, .010), EAR_SINK=0,
+    ACCENT=[[(100, -24, 268, 24), (108, -20, 240, 21), (128, -6, 219, 20), (158, 12, 204, 21), (180, 28, 180, 21), (186, 33, 152, 21), (182, 33, 135, 20)], [(118, -12, 226, 17), (110, -19, 200, 16), (108, -20, 168, 17)]],
+    EAR_UNIT=False, TRIS=12600,
+)
+ANIMALS["dragon"] = dict(
+    SKULL=skull((135, 153, 165), (170, 178, 182, 185, 187, 188), (187, 184, 177, 164, 142, 118, 91, 48)),
+    FRONT=[(385, 165), (395, 166), (405, 168), (425, 170), (435, 174), (445, 185), (455, 198), (465, 204), (475, 206), (485, 206), (495, 205), (505, 201), (515, 196), (525, 189), (535, 180), (545, 168), (556, 149), (562, 132), (567, 100)],
+    MUZZLE_W=(.155, 2.4), FACE_Y=-.010, PITS=[(33, 474, 7, 6)], PRINT_NOSE=False,
+    BALLS=[(120, 28, 272, (46, 56, 28))],
+    ACCENT=[[(114, 22, 268, 44), (133, 45, 243, 38), (155, 80, 223, 31), (172, 114, 205, 24), (180, 138, 185, 16), (178, 151, 169, 8)],
+            [(172, 20, 394, (24, 38, 34)), (225, 84, 361, 10)], [(176, 24, 450, (24, 38, 29)), (229, 84, 445, 10)], [(166, 18, 502, (22, 34, 25)), (199, 51, 520, 11)]],
+    CREST=[[(0, -64, 247, (30, 42, 30)), (0, -37, 202, 12)], [(0, 134, 288, (25, 28, 40)), (0, 173, 287, 11)], [(0, 160, 400, (25, 26, 43)), (0, 197, 398, 11)], [(0, 144, 484, (23, 26, 36)), (0, 168, 497, 12)]],
+    EAR_UNIT=False, TURN=(20, 58, 340), TRIS=12200,
+)
+ANIMALS["pig"] = dict(
+    SKULL=skull((135, 153, 166), (175, 179, 183, 186.5, 190.5, 195), (196.5, 194, 188, 176, 154.5, 125, 95, 50)),
+    FRONT=[(395, 164), (415, 166), (450, 165), (480, 162), (505, 166), (515, 166), (525, 160), (535, 153), (545, 143), (556, 126), (566, 90)],
+    MUZZLE_W=(.140, 2), FACE_Y=-.002, MOUTH_H=.85, MOUTH_W=.72, MOUTH_DROP=.066,
+    SNOUT=[(0, 429), (26, 432), (47, 446), (60, 466), (64, 486), (57, 502), (40, 511), (0, 513)],
+    SHEET=[[(98, 40, 262), (120, 55, 285), (145, 62, 308), (165, 58, 325), (178, 45, 336)], [(90, 30, 234), (130, 62, 235), (165, 72, 250), (192, 68, 268), (206, 50, 292)], [(103, 2, 216), (136, 8, 206), (165, 16, 219), (195, 26, 236), (217, 38, 256)],
+           [(136, -28, 233), (150, -32, 236), (170, -28, 241), (194, -14, 250), (213, 10, 264)], [(158, -46, 270), (169, -51, 283), (182, -54, 288), (195, -49, 283), (206, -36, 273)]],
+    EAR_UNIT=False, SHIFT=(12, 22), TRIS=12800,
+)
+ANIMALS["monkey"] = dict(
+    SKULL=TOP[:3] + [(243, 93, -78, 90), (258, 119, -104, 115), (275, 139, -123, 134), (295, 156, -139, 148), (315, 168, -149, 159), (335, 177, -156, 167), (355, 184, -160, 174), (375, 187, -163, 178), (395, 190, -163, 180), (415, 191, -163, 179.5), (435, 190, -161, 177)]
+    + low((188, 184, 176, 166, 146, 120.5, 93, 48), (-158, -154, -148, -138, -120, -98, -74, -42)),
+    FRONT=[(405, 163), (425, 164), (435, 167), (445, 175), (455, 184), (465, 187), (475, 188), (485, 188), (495, 188), (505, 185), (515, 181), (525, 175), (535, 167), (545, 157), (556, 138), (566, 107)],
+    MUZZLE_W=(.250, 3), NOSE=(461, .85, .65, .006), FACE_Y=.010,
+    MASK=[(0, 343), (18, 334), (45, 319), (76, 313), (105, 317), (130, 331), (146, 350), (152, 385), (150, 412), (145, 432), (133, 454), (142, 465), (148, 482), (148, 505), (140, 525), (122, 542), (92, 556), (50, 563), (0, 565)], PAINT_AT="mask",
+    EAR_OUT=ring(224, 415, 61, 82), EAR_IN=ring(218, 416, 40, 51), EAR_N=(.37, -.93, 0), EAR_Y=-.085, EAR_BACK=(.130, 0, 1), EAR_DEEP=(.055, 0), EAR_SINK=0,
+    EAR_UNIT=False, TURN=(20, 62, 0), TRIS=14600,
+)
+ANIMALS["lion"] = dict(
+    SKULL=skull((128, 142, 150), (155, 160, 164, 168, 171, 174), (175, 174, 169, 158, 138, 113, 86, 46)),
+    FRONT=[(405, 164), (425, 166), (435, 171), (445, 178), (455, 184), (465, 186), (475, 184), (485, 178), (505, 170), (525, 163), (535, 157), (545, 145), (556, 124), (566, 90)],
+    MUZZLE_W=(.105, 2), NOSE_3D=([(0, 460), (20, 460), (32, 464), (29, 472), (14, 482), (0, 488)], 9), FACE_Y=-.006,
+    BALLS=[(34, -146, 498, (41, 39, 27))],
+    EAR_OUT=ring(157, 268, 56, 59), EAR_IN=ring(157, 272, 37, 39), EAR_N=(.35, -.93, 0), EAR_Y=-.070, EAR_BACK=(.120, .030, 1.1), EAR_DEEP=(.055, .010), EAR_SINK=0,
+    HOOD=dict(
+        KEY="accent", TRIS=1700, BALLS=[],
+        SHELL=[(200, 0, 0, 0), (206, 50, -44, 56), (218, 88, -84, 92), (236, 116, -110, 122), (256, 132, -124, 144), (275, 145, -132, 153), (295, 157, -140, 157), (315, 170, -151, 169), (335, 177, -159, 177), (355, 182, -163, 183), (375, 185, -165, 187), (395, 187, -166, 189),
+               (415, 188, -165, 188), (435, 188, -163, 185), (455, 186, -160, 180), (475, 182, -156, 172), (495, 174, -150, 160), (515, 161, -140, 144), (535, 139, -122, 121), (551, 113, -100, 95), (562, 84, -76, 66), (568, 44, -43, 34), (570, 0, 0, 0)],
+        CUT=[(-260, 291), (-128, 291), (-84, 300), (-62, 322), (-52, 360), (-42, 400), (-36, 450), (-36, 500), (-44, 540), (-50, 620), (-260, 620)],
+    ),
+    LOCKS=dict(
+        CENTER=[([(0, -132, 297), (-2, -131, 250), (4, -106, 206), (24, -62, 182), (46, 0, 151)], 52, 24), ([(-38, -126, 284), (-68, -114, 248), (-84, -84, 212), (-80, -48, 192), (-66, -6, 170)], 38, 22), ([(38, -126, 285), (68, -114, 250), (92, -84, 218), (108, -40, 202), (120, 24, 191)], 38, 22),
+                ([(0, -40, 208), (4, 10, 186), (0, 60, 184), (-6, 98, 184)], 46, 22), ([(-62, -20, 212), (-66, 30, 200), (-56, 80, 200), (-44, 124, 197)], 42, 22), ([(66, -10, 214), (70, 40, 206), (58, 90, 210), (40, 138, 194)], 42, 22)],
+        MIRROR=[([(84, -106, 282), (112, -84, 262), (140, -48, 254), (165, -14, 260)], 19, 14), ([(104, -92, 294), (136, -66, 284), (162, -34, 284), (185, -3, 299)], 17, 14), ([(130, -70, 308), (164, -48, 328), (196, -8, 356), (216, 34, 368), (237, 62, 350)], 27, 18),
+                ([(160, -46, 382), (184, -30, 398), (208, 8, 432), (222, 44, 458), (244, 76, 454)], 31, 20), ([(166, -38, 440), (188, -28, 462), (200, -4, 492), (202, 12, 518), (193, 20, 538)], 27, 18), ([(150, -36, 494), (166, -34, 518), (160, -34, 544), (140, -40, 564)], 22, 14)],
+    ),
+    TIERS=[(425, 566, 10, 36, 112, 22.7), (325, 462, 26, 42, 101, 26.3), (232, 356, 28, 40, 112, 22.7), (212, 318, 36, 38, 140, 40)],
+    EAR_EDGE=.10, EAR_UNIT=False, TUCK=True, TRIS=7700,
+)
+```
+
+### 配色の表
+
+`demo/cyber/palette.js`
+
+```js
+// 配色。GLB は白い素体の 1 組だけを使い、色は実行時に替える。
+// 動物ごとに 4 つの配色を持ち、1 つの配色は下の TOKENS の名前だけで書く。残りの材質の色は、ここから計算する。
+import * as THREE from 'three';
+
+/** 配色に書く名前と、色を塗る材質。skin と primary は、in-pals の colors と同じ名前 */
+export const TOKENS = {
+  skin: { label: '体', material: 'mat_skin' },
+  primary: { label: '腹と耳の内側', material: 'mat_primary' },
+  nose: { label: '鼻', material: 'mat_nose' }, // 立体の鼻を持つ頭だけ
+  accent: { label: '角とたてがみ', material: 'mat_accent' }, // 角か毛を持つ頭だけ
+  outfit: { label: '装備の外板', material: 'mat_outfit_primary' },
+  trim: { label: '装備の縁', material: 'mat_outfit_accent' },
+  glow: { label: '光', material: 'mat_emissive' },
+  signal: { label: '差し色の光', material: 'mat_emissive_amber' },
+};
+export const VARIANTS = [['vinyl', 'ソフビ'], ['natural', '動物の色'], ['stealth', '黒'], ['pastel', 'パステル']];
+
+/** GLB に入っている色。計算で決める色は、[元の名前, 元の配色での色] で書き、元の色との差を保つ */
+export const MATERIALS = {
+  mat_skin: '#f3f2f1', mat_primary: '#e0dfde', mat_nose: '#1c1b1c', mat_accent: '#d8d5d0',
+  mat_outfit_primary: '#dfe2e6', mat_outfit_accent: '#4c5058',
+  mat_outfit_ash: ['trim', '#74777c'], mat_outfit_slate: ['trim', '#7b838f'], mat_outfit_steel: ['trim', '#b3b9c1'],
+  mat_emissive: '#58d3e2', mat_emissive_amber: '#ffb84a',
+  mat_emissive_edge: ['glow', '#8ff1f8'], mat_emissive_tube: ['glow', '#4fb9c9'], mat_emissive_holo: ['glow', '#7feaf5'],
+};
+const SPILL = '#38d3e6'; // 頬、首、手へ落ちる光
+/** 配色で変えない材質。画面の地の色と、顔の絵 */
+export const FIXED = ['mat_visor_screen', 'mat_face_decal'];
+export const SLOTS = Object.keys(MATERIALS);
+
+const BASE = Object.fromEntries(Object.entries(TOKENS).map(([name, { material }]) => [name, MATERIALS[material]]));
+const PALETTES = {
+  cat: {
+    vinyl: {},
+    natural: { skin: '#e59a54', primary: '#faf3e8', glow: '#4ce8b8', signal: '#ff7a45' },
+    stealth: { skin: '#2b2e36', primary: '#4a4f5c', outfit: '#23262e', glow: '#00f0ff', signal: '#ff3366' },
+    pastel: { skin: '#c8c2e8', primary: '#f4f2fa', outfit: '#ffffff', glow: '#ff6bb5', signal: '#7ce8ff' },
+  },
+  fox: {
+    vinyl: { skin: '#f2f4f7', primary: '#dce3ec', nose: '#3a404a' },
+    natural: { skin: '#df6e32', primary: '#f7f1e8', nose: '#262120', outfit: '#2d323b', glow: '#ffb84a', signal: '#58d3e2' },
+    stealth: { skin: '#25272e', primary: '#c8cdd6', nose: '#15161a', outfit: '#1f2229', glow: '#ff3b5c' },
+    pastel: { skin: '#f6c89f', primary: '#fff9f2', nose: '#5c4338', outfit: '#f2f4f8', glow: '#7af0c4', signal: '#ff9e7d' },
+  },
+  dog: {
+    vinyl: { primary: '#d9dde3', nose: '#2e323b', glow: '#4ca6ff' },
+    natural: { skin: '#d9b382', primary: '#faf5ed', nose: '#362925', glow: '#52e896' },
+    stealth: { skin: '#2e2b29', primary: '#b87a4b', nose: '#171514', outfit: '#262930', glow: '#ffa62b', signal: '#ff3b5c' },
+    pastel: { skin: '#a8c6e8', primary: '#f2f7fc', nose: '#38485c', outfit: '#ffffff', glow: '#ffe047', signal: '#58d3e2' },
+  },
+  rabbit: {
+    vinyl: { skin: '#f5f4f7', primary: '#f2c6d2', outfit: '#eaecef', glow: '#ff6b9d', signal: '#58d3e2' },
+    natural: { skin: '#b89b82', primary: '#f5efea', glow: '#ffe066', signal: '#ff884d' },
+    stealth: { skin: '#282630', primary: '#5e546e', outfit: '#201e26', glow: '#b967ff', signal: '#00f0ff' },
+    pastel: { skin: '#b8efe0', primary: '#f2fcf9', outfit: '#ffffff', glow: '#4ce8ff', signal: '#ff7eb6' },
+  },
+  bear: {
+    vinyl: { primary: '#e2e0dd', nose: '#2f3238' },
+    natural: { skin: '#7a5238', primary: '#dec5a8', nose: '#241914', glow: '#ffb84a', signal: '#4ce8ff' },
+    stealth: { skin: '#24272d', primary: '#454a54', nose: '#111317', outfit: '#1e2127', glow: '#3ce8a0' },
+    pastel: { skin: '#f5c6d6', primary: '#fff5f8', nose: '#5e3a47', outfit: '#ffffff', glow: '#4ce8ff', signal: '#ffe066' },
+  },
+  mouse: {
+    vinyl: { skin: '#f4f4f6', primary: '#f0d5dc', nose: '#e08a9e' },
+    natural: { skin: '#9e9fa6', primary: '#f2ece9', nose: '#d98b9a', glow: '#ffe047', signal: '#ff7a33' },
+    stealth: { skin: '#2a2d34', primary: '#5a5f6d', nose: '#ff4d79', outfit: '#22252c', glow: '#ff3366', signal: '#00f0ff' },
+    pastel: { skin: '#fce3b4', primary: '#fffdf7', nose: '#e8909c', outfit: '#ffffff', glow: '#52f2a8' },
+  },
+  sheep: {
+    vinyl: { skin: '#eceae4', primary: '#ffffff', accent: '#c8c2b6' },
+    natural: { skin: '#3a3532', primary: '#f7f4eb', accent: '#b89f7d', glow: '#ffb84a', signal: '#4ce8b8' },
+    stealth: { skin: '#22242a', primary: '#3d424d', accent: '#17191e', outfit: '#1b1e24', glow: '#a855f7', signal: '#00f0ff' },
+    pastel: { skin: '#fff5f7', primary: '#ffd6e5', accent: '#e6c8ef', outfit: '#ffffff', signal: '#ff7eb6' },
+  },
+  deer: {
+    vinyl: { primary: '#e4e2df', accent: '#c9c6c1' },
+    natural: { skin: '#b87b4b', primary: '#faf2e6', accent: '#e6d7c3', outfit: '#2d323b', glow: '#3ce8a0' },
+    stealth: { skin: '#262930', primary: '#474d59', accent: '#d4af37', outfit: '#1f2228', glow: '#00f5d4', signal: '#ff3b5c' },
+    pastel: { skin: '#e6c9b8', primary: '#fff9f5', accent: '#fff0f5', outfit: '#ffffff', glow: '#7af0c4', signal: '#ff99c8' },
+  },
+  dragon: {
+    vinyl: { skin: '#f2f4f3', primary: '#dde5e2', accent: '#dde5e2', glow: '#4ce8ff' },
+    natural: { skin: '#3d7a68', primary: '#e8f2da', accent: '#e8f2da', outfit: '#2d323b', glow: '#72efdd', signal: '#ff9f1c' },
+    stealth: { skin: '#212027', primary: '#4a2e3b', accent: '#4a2e3b', outfit: '#1a1920', glow: '#ff2a55' },
+    pastel: { skin: '#bde0fe', primary: '#faf8ff', accent: '#faf8ff', outfit: '#ffffff', glow: '#cdb4db', signal: '#ffafcc' },
+  },
+  lion: {
+    vinyl: { primary: '#e2dfdc' },
+    natural: { skin: '#e6b566', primary: '#fdf6e7', accent: '#8c4a27', outfit: '#2d323b', glow: '#ffb84a', signal: '#4ce8ff' },
+    stealth: { skin: '#2c2a29', primary: '#4d4946', accent: '#181716', outfit: '#202228', glow: '#ff5400', signal: '#00f0ff' },
+    pastel: { skin: '#ffe5a5', primary: '#fffdf7', accent: '#ffb5a7', outfit: '#ffffff', glow: '#4ce8ff', signal: '#ffe066' },
+  },
+  pig: {
+    vinyl: { skin: '#f5f3f4', primary: '#fadce4', nose: '#f2bac9' },
+    natural: { skin: '#f4b8c4', primary: '#fff0f3', nose: '#e58b9e', glow: '#4ce8b8' },
+    stealth: { skin: '#2b2628', primary: '#52464a', nose: '#d96b84', outfit: '#1f2229', glow: '#ff3366', signal: '#00f0ff' },
+    pastel: { skin: '#ffe0e9', primary: '#ffffff', nose: '#ffa6c1', outfit: '#ffffff', glow: '#7ce8ff', signal: '#ffe066' },
+  },
+  monkey: {
+    vinyl: { primary: '#e2e0dd' },
+    natural: { skin: '#8c583a', primary: '#f2d5b8', outfit: '#2d323b', glow: '#ffb84a', signal: '#52e896' },
+    stealth: { skin: '#262528', primary: '#59555e', outfit: '#1c1e24', glow: '#00f5d4', signal: '#ff3b5c' },
+    pastel: { skin: '#f7c59f', primary: '#fff8f0', outfit: '#ffffff', glow: '#4ce8ff', signal: '#ff7eb6' },
+  },
+};
+export const ANIMALS = Object.keys(PALETTES);
+/** 配色 1 つを、すべての名前がそろった形で返す。書いていない名前は、白い素体の色になる */
+export const paletteOf = (animal, variant) => {
+  if (!PALETTES[animal]?.[variant]) throw new Error(`配色がない: ${animal} ${variant}`);
+  return { ...BASE, ...PALETTES[animal][variant] };
+};
+
+const hsl = (color) => new THREE.Color(color).getHSL({}, THREE.SRGBColorSpace);
+/** 元の配色での from と to の色の差を、別の色にも当てる */
+function follow(color, from, to) {
+  const [a, b, c] = [hsl(from), hsl(to), hsl(color)], clamp = THREE.MathUtils.clamp;
+  const s = c.s < 0.02 ? 0 : clamp(c.s + b.s - a.s, 0, 1); // 色味の無い色には、色味を足さない
+  return new THREE.Color().setHSL((c.h + b.h - a.h + 1) % 1, s, clamp(c.l + b.l - a.l, 0, 1), THREE.SRGBColorSpace);
+}
+/** 明るさの比(WCAG)。1 から 21 */
+export function contrast(a, b) {
+  const [x, y] = [a, b].map((c) => { const { r, g, b: blue } = new THREE.Color(c); return 0.2126 * r + 0.7152 * g + 0.0722 * blue + 0.05; });
+  return Math.max(x, y) / Math.min(x, y);
+}
+
+const inkOn = (color) => (contrast('#000000', color) >= contrast(LIGHT_INK, color) ? '#000000' : LIGHT_INK);
+
+/** 配色から、すべての材質の色と、目、照り返し、顔の線の色を決める */
+export function resolve(palette) {
+  const colors = {};
+  for (const [name, rule] of Object.entries(MATERIALS)) {
+    if (Array.isArray(rule)) colors[name] = follow(palette[rule[0]], BASE[rule[0]], rule[1]);
+    else colors[name] = new THREE.Color(palette[Object.keys(TOKENS).find((t) => TOKENS[t].material === name)]);
+  }
+  const eye = colors.mat_emissive.clone().multiplyScalar(1.13);
+  return {
+    colors, eye, core: new THREE.Color(...eye.toArray().map((v) => Math.min(0.98, v + 0.35))),
+    spill: follow(palette.glow, BASE.glow, SPILL),
+    // 顔の線は、載る面との明るさの比が大きいほうを選ぶ。inkOnPrimary は、クマの口元やサルの顔のように、腹と同じ色の面に載る線
+    ink: inkOn(palette.skin), inkOnPrimary: inkOn(palette.primary),
+  };
+}
+export const LIGHT_INK = '#eef0f4';
 ```
 
 ### バイザーの表情 16 種の点の表
@@ -2027,6 +2658,7 @@ export const FACES = Object.keys(TRAITS);
 
 const HEAD = /* glsl */ `
 uniform sampler2D uDots;
+uniform vec3 uEye, uCore; // 点の色と、中心の明るい色
 vec3 visorEyes(vec2 uv) {
   const float STEP = .014; // 点の間隔(m)
   vec2 m = vec2((uv.x - .5) * .92, (1. - uv.y) * .35 + 1.0325 - 1.207) / STEP + vec2(32., 8.5);
@@ -2043,9 +2675,8 @@ vec3 visorEyes(vec2 uv) {
   float edge = smoothstep(.46, .42, abs(uv.x - .5) * .92);
   float r = mix(.16, .47, smoothstep(0., .7, lit)), len = length(d);
   float disc = smoothstep(r + w, r - w, len);
-  vec3 cyan = vec3(.13, .74, .86), core = vec3(.46, .95, .98);
-  vec3 dot_ = mix(cyan, core, smoothstep(.42, .0, len) * lit) * (lit * 1.08 + .012);
-  return (dot_ * disc + cyan * halo * .035) * edge;
+  vec3 dot_ = mix(uEye, uCore, smoothstep(.42, .0, len) * lit) * (lit * 1.08 + .012);
+  return (dot_ * disc + uEye * halo * .035) * edge;
 }`;
 
 /** 行き過ぎてから戻るばね */
@@ -2093,6 +2724,8 @@ export class VisorEyes {
     this.bytes = new Uint8Array(COLS * ROWS);
     this.texture = new THREE.DataTexture(this.bytes, COLS, ROWS, THREE.RedFormat);
     this.texture.unpackAlignment = 1;
+    this.eye = { value: new THREE.Color(0.13, 0.74, 0.86) };
+    this.core = { value: new THREE.Color(0.46, 0.95, 0.98) };
     root.traverse((o) => {
       if (o.material?.name !== 'mat_visor_screen') return;
       const m = (o.material = o.material.clone());
@@ -2100,7 +2733,7 @@ export class VisorEyes {
       m.emissive.set(0);
       m.defines = { ...m.defines, USE_UV: '' };
       m.onBeforeCompile = (s) => {
-        s.uniforms.uDots = { value: this.texture };
+        Object.assign(s.uniforms, { uDots: { value: this.texture }, uEye: this.eye, uCore: this.core });
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += visorEyes(vUv);')
           .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directSpecular *= .06; reflectedLight.indirectSpecular *= .5;'); // 照明の映り込みが目より目立たないようにする
       };
@@ -2192,6 +2825,7 @@ export class VisorEyes {
 ```js
 // 素体に貼る顔のプリント。4x4 の画像をずらして 16 の表情を切り替える。変わる前に、まばたきを 1 コマ挟む。
 // 口が「ω」でない表情では、頭と板の「mouth_flat」を 1 にして、立体の口の段差を平らにする。
+import * as THREE from 'three';
 import { FACES } from './visor-eyes.js';
 
 const OMEGA = ['idle', 'blink', 'happy', 'wink']; // 立体の口の段差に重なる表情
@@ -2207,12 +2841,25 @@ export class PrintFace {
     m.map.anisotropy = 8;
     // まばたきでは、目だけを「まばたき」のマスから読む。鼻と口は、いまの表情のまま残す
     this.lid = { value: [0, 0] };
+    // 絵の線は、縁が暗い紺、内側が黒。暗い体では、縁だけを明るい色(ink)に替える。舌などの色は残す
+    this.ink = { value: new THREE.Color(0, 0, 0) };
+    this.lip = { value: new THREE.Color(0, 0, 0) }; // 口の線
+    // 立体の鼻がある頭では、裏に隠れる鼻の絵を、立体の鼻と同じ色にする。はみ出しても、二重に見えない
+    this.nose = { value: new THREE.Vector4(0, 0, 0, 0) };
+    // 鼻の絵が要らない頭(ドラゴン)では、鼻の絵を透明にする
+    this.bare = { value: 0 };
+    head.traverse((o) => { if (o.material?.name === 'mat_nose') this.solid = true; if (o.userData.hidesPrintNose) this.bare.value = 1; this.painted ??= o.userData.paintedFace; });
     m.onBeforeCompile = (shader) => {
-      shader.uniforms.lid = this.lid;
-      shader.fragmentShader = `uniform vec2 lid;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `
+      Object.assign(shader.uniforms, { lid: this.lid, ink: this.ink, lip: this.lip, nose: this.nose, bare: this.bare });
+      shader.fragmentShader = `uniform vec2 lid;\nuniform vec3 ink;\nuniform vec3 lip;\nuniform vec4 nose;\nuniform float bare;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `
         vec2 cell = fract(vMapUv * 4.0) * 512.0;
         bool mouth = cell.y > 280.0 || (cell.y > 228.0 && abs(cell.x - 256.0) < 44.0);
-        diffuseColor *= textureGrad(map, vMapUv + (mouth ? vec2(0.0) : lid), dFdx(vMapUv), dFdy(vMapUv));`);
+        vec4 print = textureGrad(map, vMapUv + (mouth ? vec2(0.0) : lid), dFdx(vMapUv), dFdy(vMapUv));
+        vec3 seen = pow(print.rgb, vec3(1.0 / 2.2));
+        float edge = smoothstep(0.15, 0.85, (seen.b - max(seen.r, seen.g)) / 0.13); // 紺の所が、線の縁
+        print.rgb = mix(print.rgb, print.rrr, edge) + (mouth ? lip : ink) * edge;
+        if (cell.y > 236.0 && cell.y < 292.0 && abs(cell.x - 256.0) < 46.0) { print.rgb = mix(print.rgb, nose.rgb, nose.a); print.a *= 1.0 - bare; }
+        diffuseColor *= print;`);
     };
     this.on = false; // プリントが見えている間だけ、口を平らにする
     this.flat = 0;
@@ -2220,6 +2867,13 @@ export class PrintFace {
     this.hold = 0;
     this.next = 2;
     this.show('idle');
+  }
+
+  /** 線の縁の色と、鼻の色(THREE.Color)を替える。onPrimary は、腹と同じ色に塗った面での線の色 */
+  setInk(ink, onPrimary, nose) {
+    this.ink.value.set(this.painted === 'mask' ? onPrimary : ink);
+    this.lip.value.set(this.painted ? onPrimary : ink);
+    this.nose.value.set(nose.r, nose.g, nose.b, this.solid ? 1 : 0);
   }
 
   show(name) {
@@ -2373,9 +3027,10 @@ const e2 = new THREE.Euler(0, 0, 0, 'YXZ');
 
 ```js
 // 描画の回数を減らすために、1 つの部品の中の面を、読み込んだあとで 1 つにまとめる。
-// 色、粗さ、金属、発光は頂点に持たせるので、見た目は変わらない。GLB は mat_* で分かれたままなので、名前で色を替える決まりも変わらない。
+// 頂点には、くぼみの陰、粗さ、金属、発光の強さと、材質の番号を持たせる。色は番号で配色の表(uniform)から読むので、面をまとめ直さずに替えられる。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { SLOTS } from './palette.js';
 
 const KEEP = /^mat_(visor_screen|face_decal|emissive_holo)$/; // 式で動く画面、絵、透ける面は、まとめない
 
@@ -2387,12 +3042,13 @@ const floats = (a, size) => {
 };
 const fill = (count, values) => new THREE.BufferAttribute(Float32Array.from({ length: count * values.length }, (_, i) => values[i % values.length]), values.length);
 
-/** すべての部品で同じ材質を使う。粗さと金属と発光は、頂点から読む */
-export function sharedMaterial() {
+/** すべての部品で同じ材質を使う。palette は、SLOTS の順に並べた THREE.Color */
+export function sharedMaterial(palette) {
   const m = new THREE.MeshStandardMaterial({ name: 'mat_merged', vertexColors: true, roughness: 1, metalness: 1 });
   m.onBeforeCompile = (s) => {
-    s.vertexShader = `attribute vec2 finish;\nattribute vec3 glow;\nvarying vec2 vFinish;\nvarying vec3 vGlow;\n${s.vertexShader}`
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;\nvGlow = glow;');
+    s.uniforms.uPalette = { value: palette };
+    s.vertexShader = `uniform vec3 uPalette[${SLOTS.length}];\nattribute vec4 finish;\nvarying vec2 vFinish;\nvarying vec3 vGlow;\n${s.vertexShader}`
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvec3 slotColor = uPalette[int(finish.w + .5)];\nvColor.rgb *= slotColor;\nvFinish = finish.xy;\nvGlow = slotColor * finish.z;');
     s.fragmentShader = `varying vec2 vFinish;\nvarying vec3 vGlow;\n${s.fragmentShader}`
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;')
@@ -2400,6 +3056,9 @@ export function sharedMaterial() {
   };
   return m;
 }
+
+/** 発光の強さ。GLB の発光は、材質の色に強さを掛けた値になっている */
+export const glowOf = (m) => Math.max(...m.emissive.toArray()) * m.emissiveIntensity / Math.max(...m.color.toArray());
 
 /** root の中の面を 1 つにまとめる。節が動く部品(尻尾)は、節を骨として扱う */
 export function mergePart(root, material) {
@@ -2416,11 +3075,10 @@ export function mergePart(root, material) {
     to.setAttribute('normal', floats(from.attributes.normal, 3));
     if (own) to.applyMatrix4(own.skeleton.boneInverses[0].clone().multiply(own.bindMatrix).invert().multiply(mesh.skeleton.boneInverses[0]).multiply(mesh.bindMatrix)); // 圧縮で面ごとに違う縮尺を、そろえる
     else to.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld));
-    const color = from.attributes.color ? floats(from.attributes.color, 3) : fill(n, [1, 1, 1]), base = m.color.toArray();
-    for (let i = 0; i < color.array.length; i++) color.array[i] *= base[i % 3];
-    to.setAttribute('color', color);
-    to.setAttribute('finish', fill(n, [m.roughness, m.metalness]));
-    to.setAttribute('glow', fill(n, m.emissive.toArray().map((v) => v * m.emissiveIntensity)));
+    const slot = SLOTS.indexOf(m.name);
+    if (slot < 0) throw new Error(`palette.js に無い材質: ${m.name}`);
+    to.setAttribute('color', from.attributes.color ? floats(from.attributes.color, 3) : fill(n, [1, 1, 1]));
+    to.setAttribute('finish', fill(n, [m.roughness, m.metalness, glowOf(m), slot]));
     if (own || nodes.length > 1) {
       to.setAttribute('skinIndex', own ? new THREE.BufferAttribute(Uint16Array.from(floats(from.attributes.skinIndex, 4).array), 4) : new THREE.BufferAttribute(Uint16Array.from(fill(n, [nodes.indexOf(mesh.parent), 0, 0, 0]).array), 4));
       to.setAttribute('skinWeight', own ? floats(from.attributes.skinWeight, 4) : fill(n, [1, 0, 0, 0]));
@@ -2458,7 +3116,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { mergePart, sharedMaterial } from './merge.js';
+import { glowOf, mergePart, sharedMaterial } from './merge.js';
+import { paletteOf, resolve, SLOTS } from './palette.js';
 import { PrintFace } from './print-face.js';
 import { TailMotion } from './tail-motion.js';
 import { FACES, VisorEyes } from './visor-eyes.js';
@@ -2469,7 +3128,7 @@ export const GEAR = [
   ['visor_cyber_01', 'socket_face_eyes', 'バイザー'], ['headset_cyber_01', 'socket_head_top', 'ヘッドセット'], ['backpack_jet_01', 'socket_back', 'バックパック'],
   ['tail_mech_01', 'socket_tail', '尻尾'], ['wrist_holo_01', 'socket_hand_L', 'ホログラム'], ['wrist_blade_01', 'socket_hand_R', 'ブレード'],
 ];
-export const ANIMALS = [['cat', 'ネコ'], ['fox', 'キツネ'], ['dog', 'イヌ'], ['rabbit', 'ウサギ']];
+export const ANIMALS = [['cat', 'ネコ'], ['fox', 'キツネ'], ['dog', 'イヌ'], ['rabbit', 'ウサギ'], ['bear', 'クマ'], ['mouse', 'ネズミ'], ['sheep', 'ヒツジ'], ['deer', 'シカ'], ['dragon', 'ドラゴン'], ['lion', 'ライオン'], ['pig', 'ブタ'], ['monkey', 'サル']];
 /** 動き、表示名、目の表情、尻尾の気分 */
 export const MOTIONS = [
   ['idle', '待機', 'idle', 'calm'], ['walk', '歩く', 'idle', 'calm'], ['run', '走る', 'angry', 'alert'], ['cheer', '喜ぶ', 'happy', 'happy'],
@@ -2500,7 +3159,7 @@ export async function createViewer(box, modelsUrl) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const load = (id) => loader.parseAsync(Uint8Array.from(atob(data[id]), (c) => c.charCodeAt(0)).buffer, '');
   const [body, head, print, ...gear] = await Promise.all(['body_cyber_cat_01', 'head_cyber_cat_01', 'face_print_cat_01', ...GEAR.map(([id]) => id)].map(load));
-  const coat = sharedMaterial();
+  const inks = SLOTS.map(() => new THREE.Color()), coat = sharedMaterial(inks);
   for (const part of [body, ...gear]) mergePart(part.scene, coat); // 60 回だった描画が 13 回になる
   const pal = body.scene;
   scene.add(pal);
@@ -2508,11 +3167,13 @@ export async function createViewer(box, modelsUrl) {
   pal.getObjectByName('socket_face').add(print.scene);
   GEAR.forEach(([, at], i) => pal.getObjectByName(at).add(gear[i].scene));
   pal.traverse((o) => { o.frustumCulled = false; if (o.material?.transparent) o.material.depthWrite = false; });
-  // 光が白い肌に落ちる、淡い水色
+  // 光が肌に落ちる、淡い照り返し
+  const spills = [];
   for (const [i, x, y, z, power] of [[1, 0.52, -0.38, 0.05, 0.05], [1, -0.52, -0.38, 0.05, 0.05], [4, 0, 0.12, 0, 0.05]]) {
     const l = new THREE.PointLight('#38d3e6', power, 0.6, 1.6);
     l.position.set(x, y, z);
     gear[i].scene.add(l);
+    spills.push(l);
   }
   // 足元の影
   const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d');
@@ -2536,14 +3197,13 @@ export async function createViewer(box, modelsUrl) {
     const i = o.morphTargetDictionary?.headset_fit;
     if (i !== undefined) o.morphTargetInfluences[i] = gear[1].scene.visible ? 1 : 0;
   });
-  let kind = 'cat', others;
+  let kind = 'cat';
   print.scene.visible = false; // バイザーを付けている間は、プリントを隠す
   async function headOf(id) {
     if (heads[id]) return heads[id];
-    others ??= fetch(modelsUrl.replace('models.json', 'heads.json')).then((r) => r.json());
-    const more = await others, open = async (name) => (await loader.parseAsync(Uint8Array.from(atob(more[name]), (c) => c.charCodeAt(0)).buffer, '')).scene;
+    const more = await (await fetch(modelsUrl.replace('models.json', `head_${id}.json`))).json(), open = async (name) => (await loader.parseAsync(Uint8Array.from(atob(more[name]), (c) => c.charCodeAt(0)).buffer, '')).scene;
     const [h, p] = await Promise.all([open(`head_cyber_${id}_01`), open(`face_print_${id}_01`)]);
-    p.traverse((o) => { if (o.isMesh) o.material = heads.cat.face.mesh.material.clone(); }); // 絵は 4 体で同じ 1 枚を使う
+    p.traverse((o) => { if (o.isMesh) o.material = heads.cat.face.mesh.material.clone(); }); // 絵は、どの頭も同じ 1 枚を使う
     for (const x of [h, p]) x.traverse((o) => { o.frustumCulled = false; });
     return (heads[id] ??= { head: h, print: p, face: new PrintFace(p, h) });
   }
@@ -2556,9 +3216,39 @@ export async function createViewer(box, modelsUrl) {
   bones.visible = false;
   scene.add(bones);
   const lines = [], ink = new THREE.MeshBasicMaterial({ name: 'ink', color: '#2b4a63', wireframe: true, transparent: true, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  /** まとめていない面(頭、鼻、ホログラム)と、まとめた面、目、照り返し、顔の線に、同じ配色を塗る */
+  const paint = () => {
+    const { colors, eye, core, spill, ink: line, inkOnPrimary } = resolve(viewer.colors);
+    SLOTS.forEach((name, i) => inks[i].copy(colors[name]));
+    for (const root of [pal, heads[kind].head]) root.traverse((o) => {
+      const m = o.material, color = colors[m?.name];
+      if (!color) return;
+      const glow = (m.userData.glow ??= glowOf(m)); // 発光の強さは、塗る前に 1 回だけ読む
+      m.color.copy(color);
+      m.emissive.copy(color).multiplyScalar(glow);
+      m.emissiveIntensity = 1;
+    });
+    eyes.eye.value.copy(eye);
+    eyes.core.value.copy(core);
+    for (const l of spills) l.color.copy(spill);
+    viewer.face.setInk(line, inkOnPrimary, colors.mat_nose);
+  };
   let apart = 0, action, idle = 0, now = '';
   const viewer = {
     renderer, scene, camera, controls, pal, eyes, face: heads.cat.face, tail, gear, mixer, paused: false,
+    variant: 'vinyl', colors: paletteOf('cat', 'vinyl'),
+    /** 配色を替える。名前(vinyl、natural、stealth、pastel)か、一部の色({ skin: '#...' })を渡す */
+    setPalette(next) {
+      if (typeof next === 'string') {
+        viewer.colors = paletteOf(kind, next);
+        viewer.variant = next;
+      } else {
+        viewer.colors = { ...viewer.colors, ...next };
+        viewer.variant = null; // 手で選んだ色は、動物を替えても残す
+      }
+      paint();
+      viewer.oncolor?.(viewer.colors, viewer.variant);
+    },
     play(id) {
       now = id;
       const [, , mood, sway] = MOTIONS.find((m) => m[0] === id);
@@ -2601,6 +3291,7 @@ export async function createViewer(box, modelsUrl) {
       const unit = gear[1].scene.getObjectByName('ear_unit'); // まとめた面では、節を骨として使っている。もとの縮尺は、圧縮で 1 ではない
       if (unit) unit.scale.copy(unit.userData.size ??= unit.scale.clone()).multiplyScalar(hide ? 0 : 1);
       fitHeadset();
+      viewer.setPalette(viewer.variant ?? {});
       if (wired) viewer.wire(true);
       if (boned) viewer.bones(true);
     },
@@ -2695,6 +3386,7 @@ export async function createViewer(box, modelsUrl) {
     controls.update();
     viewer.draw();
   });
+  viewer.setPalette('vinyl');
   viewer.play('idle');
   return viewer;
 }
@@ -2708,11 +3400,15 @@ export async function createViewer(box, modelsUrl) {
 // 顔のプリントのシート(灰色の地、4x4)から地を抜き、板の顔に貼る透明の画像を作る
 //   node scripts/print-sheet.mjs assets/source/faces/print.jpg <出力.png> [1 辺の px = 2048]
 // マスは鼻の位置でそろえる。切り替えても鼻が動かない
+// 閉じた線の中(白目、ハイライト)は白で塗る。どの体の色でも、目の中に体の色が出ない
+// 線は、縁を暗い紺(EDGE)、縁より内側を黒にする。暗い体では、紺の所だけを明るい色に替える(print-face.js)
 // 鼻と口は 1.15 倍、目は 19 px 上へ。頭の鼻、口の段差、目のくぼみに重ねるための値(1 マス 512 px のとき)
 import sharp from 'sharp';
 
 const [from, to, size = '2048'] = process.argv.slice(2);
 const OUT = +size / 4;
+const EDGE = [12, 12, 46];
+const RIM = 10; // 縁の幅。目の輪郭の線と同じ太さ(1 マス 512 px のとき)
 const { data, info } = await sharp(from).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 const k = info.width / 1932, SPAN = 360 * k; // 1 マスに入れる範囲
 const NOSE_X = [270, 734, 1198, 1661], NOSE_Y = [302, 772, 1245, 1720];
@@ -2745,7 +3441,41 @@ async function place(cell) {
   const k = 1.15, big = Math.round(OUT * k), up = Math.round(19 * u);
   const lower = await image(mouth).resize(big, big, { kernel: 'lanczos3' }).extract({ left: Math.round(256 * u * (k - 1)), top: Math.round(268 * u * (k - 1)), width: OUT, height: OUT }).png().toBuffer();
   const upper = await image(eyes).extract({ left: 0, top: up, width: OUT, height: OUT - up }).extend({ bottom: up, background: { r: 26, g: 26, b: 26, alpha: 0 } }).png().toBuffer();
-  return sharp(upper).composite([{ input: lower }]).png().toBuffer();
+  return finish(await sharp(upper).composite([{ input: lower }]).raw().toBuffer());
+}
+
+/** 外の地からの距離を測り、線の中を白で埋め、縁より内側の線を黒くする */
+function finish(cell) {
+  const u = OUT / 512, far = new Float32Array(OUT * OUT).fill(1e9), stack = [];
+  const visit = (i) => { if (far[i] && cell[i * 4 + 3] < 128) { far[i] = 0; stack.push(i); } };
+  for (let i = 0; i < OUT; i++) [i, (OUT - 1) * OUT + i, i * OUT, i * OUT + OUT - 1].forEach(visit);
+  while (stack.length) {
+    const p = stack.pop(), x = p % OUT;
+    if (x) visit(p - 1);
+    if (x < OUT - 1) visit(p + 1);
+    if (p >= OUT) visit(p - OUT);
+    if (p < OUT * (OUT - 1)) visit(p + OUT);
+  }
+  // 上から下へ、下から上への 2 回で、外の地までの距離(px)を求める
+  for (const way of [1, -1]) for (let n = 0; n < OUT * OUT; n++) {
+    const i = way > 0 ? n : OUT * OUT - 1 - n, x = i % OUT, y = (i / OUT) | 0;
+    for (const [a, b, d] of [[-1, 0, 1], [0, -1, 1], [-1, -1, Math.SQRT2], [1, -1, Math.SQRT2]]) {
+      const X = x + a * way, Y = y + b * way;
+      if (X >= 0 && Y >= 0 && X < OUT && Y < OUT) far[i] = Math.min(far[i], far[Y * OUT + X] + d);
+    }
+  }
+  for (let i = 0; i < OUT * OUT; i++) {
+    const o = i * 4;
+    if (far[i] <= 3 * u) {
+      if (Math.max(cell[o], cell[o + 1], cell[o + 2]) <= 40) EDGE.forEach((v, c) => { cell[o + c] = v; });
+      continue;
+    }
+    const a = cell[o + 3] / 255, rim = Math.min(1, Math.max(0, (RIM + 1 - far[i] / u) / 2));
+    const vivid = Math.max(cell[o], cell[o + 1], cell[o + 2]) > 40;
+    for (let c = 0; c < 3; c++) cell[o + c] = Math.round((vivid ? cell[o + c] : EDGE[c] * rim) * a + 255 * (1 - a));
+    cell[o + 3] = 255;
+  }
+  return sharp(cell, { raw: { width: OUT, height: OUT, channels: 4 } }).png().toBuffer();
 }
 for (let n = 0; n < 16; n++) {
   const left = Math.round(NOSE_X[n % 4] * k - SPAN / 2), top = Math.round(NOSE_Y[n >> 2] * k - SPAN * 185 / 360), w = Math.round(SPAN);
@@ -2771,7 +3501,7 @@ await sharp({ create: { width: OUT * 4, height: OUT * 4, channels: 4, background
 ```js
 // 板の顔を作る。頭の表面に沿った板に、16 の表情を並べた画像(4x4)を貼る
 //   npm run decal-face                                        既存の動物の頭に合う face_decal_01
-//   npm run decal-face -- <頭.glb> <出力.glb> [表情の画像.png] [板の一辺 m = 0.46] [目の高さからの上下 m = 0] [鼻より下の縦の倍率 = 1]    ほかの頭に合わせて作る
+//   npm run decal-face -- <頭.glb> <出力.glb> [表情の画像.png] [板の一辺 m = 0.46] [目の高さからの上下 m = 0] [鼻より下の縦の倍率 = 1] [口を下げる長さ m = 0] [口の横の倍率 = 1]    ほかの頭に合わせて作る
 import { Document, NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
 import { meshopt, prune } from '@gltf-transform/functions';
@@ -2781,7 +3511,7 @@ import sharp from 'sharp';
 import * as THREE from 'three';
 import { faceSheet } from './face-sheet.mjs';
 
-const [head = 'registry/parts/head_cat_01.hi.glb', out = 'registry/parts/face_decal_01.glb', image, side = '0.46', shift = '0', squash = '1'] = process.argv.slice(2);
+const [head = 'registry/parts/head_cat_01.hi.glb', out = 'registry/parts/face_decal_01.glb', image, side = '0.46', shift = '0', squash = '1', drop = '0', wide = '1'] = process.argv.slice(2);
 const HALF = +side / 2, OFFSET = 0.008, N = 40;
 
 await MeshoptEncoder.ready;
@@ -2815,9 +3545,9 @@ const middle = eyes.getWorldTranslation()[1] + +shift;
 const ray = new THREE.Raycaster();
 const hits = [], flats = [];
 const NOSE = 0.55; // マスの上から、鼻の下の端まで。ここから下だけを縮める
-const down = (v) => (v <= NOSE ? v : NOSE + (v - NOSE) * +squash);
+const down = (v) => (v <= NOSE ? v : NOSE + (v - NOSE) * +squash + +drop / (2 * HALF));
 for (let j = 0; j <= N; j++) for (let i = 0; i <= N; i++) {
-  ray.set(new THREE.Vector3(-HALF + (2 * HALF * i) / N, middle + HALF - 2 * HALF * down(j / N), 2), new THREE.Vector3(0, 0, -1));
+  ray.set(new THREE.Vector3((-HALF + (2 * HALF * i) / N) * (j / N > NOSE ? +wide : 1), middle + HALF - 2 * HALF * down(j / N), 2), new THREE.Vector3(0, 0, -1));
   hits.push(ray.intersectObject(surface)[0]?.point);
   if (flat.children.length) flats.push(ray.intersectObject(flat)[0]?.point);
 }
@@ -2881,7 +3611,7 @@ console.log(out, statSync(out).size, 'bytes', index.length / 3, '枚');
 ```js
 // Blender が書き出した Cyberkemono の試作を圧縮し、体に既存の素体の動きを移す
 //   node scripts/cyber-pack.mjs <GLB のフォルダー> <出力先>
-// 出力先には、試作の画面が読む models.json(ネコと全部品を文字にしたもの)と heads.json(ほかの動物の頭)も置く。
+// 出力先には、試作の画面が読む models.json(ネコと全部品を文字にしたもの)と head_<動物>.json(ほかの動物の頭とプリント。選んだときに読む)も置く。
 // 顔のプリント face_print_*_01.glb は、先に出力先へ作っておく
 import { NodeIO } from '@gltf-transform/core';
 import { ALL_EXTENSIONS, EXTTextureWebP } from '@gltf-transform/extensions';
@@ -2905,6 +3635,11 @@ DOTS.happy.forEach((pair, j) => pair.forEach((row, side) => [...row].forEach((c,
 })));
 const eyes = await sharp(Buffer.from(`<svg xmlns="http://www.w3.org/2000/svg" width="1104" height="420"><rect width="1104" height="420"/><g fill="#38c6d8">${dots.join('')}</g></svg>`)).webp({ quality: 88 }).toBuffer();
 const models = {}, heads = {};
+/** ネコ以外の頭とプリントは、動物ごとの入れ物に分ける */
+const headOf = (file) => {
+  const animal = file.match(/^(?:head_cyber|face_print)_(.+)_01\.glb$/)?.[1];
+  return animal && animal !== 'cat' ? (heads[animal] ??= {}) : models;
+};
 
 /** 体のいちばん低い点が床より下に出るコマで、出た分だけ腰を上げる。動きの元の体とは、体型が違うため */
 function ground(root) {
@@ -2979,7 +3714,7 @@ for (const file of readdirSync(from).filter((f) => f.endsWith('.glb'))) {
   }
   await doc.transform(weld(), prune({ keepLeaves: true, keepExtras: true }), meshopt({ encoder: MeshoptEncoder }));
   await io.write(`${to}/${file}`, doc);
-  (/^head_cyber_(?!cat)/.test(file) ? heads : models)[file.slice(0, -4)] = readFileSync(`${to}/${file}`).toString('base64');
+  headOf(file)[file.slice(0, -4)] = readFileSync(`${to}/${file}`).toString('base64');
   const prims = root.listMeshes().flatMap((m) => m.listPrimitives());
   const tris = prims.reduce((n, p) => n + p.getIndices().getCount() / 3, 0);
   console.log(file.padEnd(28), String(tris).padStart(6), '三角形', String(Math.round(statSync(`${to}/${file}`).size / 1024)).padStart(4), 'KB', prims.length, '材質');
@@ -2990,9 +3725,9 @@ for (const file of readdirSync(to).filter((f) => /^face_print_.*\.glb$/.test(f))
     const doc = await io.read(`${to}/${file}`);
     doc.getRoot().listTextures().forEach((t) => t.dispose());
     await doc.transform(prune({ keepAttributes: true, keepExtras: true }));
-    heads[file.slice(0, -4)] = Buffer.from(await io.writeBinary(doc)).toString('base64');
+    headOf(file)[file.slice(0, -4)] = Buffer.from(await io.writeBinary(doc)).toString('base64');
   }
 }
-writeFileSync(`${to}/heads.json`, JSON.stringify(heads, null, 1));
+for (const [animal, parts] of Object.entries(heads)) writeFileSync(`${to}/head_${animal}.json`, JSON.stringify(parts, null, 1));
 writeFileSync(`${to}/models.json`, JSON.stringify(models, null, 1));
 ```

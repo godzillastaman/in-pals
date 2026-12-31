@@ -4,7 +4,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { mergePart, sharedMaterial } from './merge.js';
+import { glowOf, mergePart, sharedMaterial } from './merge.js';
+import { paletteOf, resolve, SLOTS } from './palette.js';
 import { PrintFace } from './print-face.js';
 import { TailMotion } from './tail-motion.js';
 import { FACES, VisorEyes } from './visor-eyes.js';
@@ -15,7 +16,7 @@ export const GEAR = [
   ['visor_cyber_01', 'socket_face_eyes', 'バイザー'], ['headset_cyber_01', 'socket_head_top', 'ヘッドセット'], ['backpack_jet_01', 'socket_back', 'バックパック'],
   ['tail_mech_01', 'socket_tail', '尻尾'], ['wrist_holo_01', 'socket_hand_L', 'ホログラム'], ['wrist_blade_01', 'socket_hand_R', 'ブレード'],
 ];
-export const ANIMALS = [['cat', 'ネコ'], ['fox', 'キツネ'], ['dog', 'イヌ'], ['rabbit', 'ウサギ']];
+export const ANIMALS = [['cat', 'ネコ'], ['fox', 'キツネ'], ['dog', 'イヌ'], ['rabbit', 'ウサギ'], ['bear', 'クマ'], ['mouse', 'ネズミ'], ['sheep', 'ヒツジ'], ['deer', 'シカ'], ['dragon', 'ドラゴン'], ['lion', 'ライオン'], ['pig', 'ブタ'], ['monkey', 'サル']];
 /** 動き、表示名、目の表情、尻尾の気分 */
 export const MOTIONS = [
   ['idle', '待機', 'idle', 'calm'], ['walk', '歩く', 'idle', 'calm'], ['run', '走る', 'angry', 'alert'], ['cheer', '喜ぶ', 'happy', 'happy'],
@@ -46,7 +47,7 @@ export async function createViewer(box, modelsUrl) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const load = (id) => loader.parseAsync(Uint8Array.from(atob(data[id]), (c) => c.charCodeAt(0)).buffer, '');
   const [body, head, print, ...gear] = await Promise.all(['body_cyber_cat_01', 'head_cyber_cat_01', 'face_print_cat_01', ...GEAR.map(([id]) => id)].map(load));
-  const coat = sharedMaterial();
+  const inks = SLOTS.map(() => new THREE.Color()), coat = sharedMaterial(inks);
   for (const part of [body, ...gear]) mergePart(part.scene, coat); // 60 回だった描画が 13 回になる
   const pal = body.scene;
   scene.add(pal);
@@ -54,11 +55,13 @@ export async function createViewer(box, modelsUrl) {
   pal.getObjectByName('socket_face').add(print.scene);
   GEAR.forEach(([, at], i) => pal.getObjectByName(at).add(gear[i].scene));
   pal.traverse((o) => { o.frustumCulled = false; if (o.material?.transparent) o.material.depthWrite = false; });
-  // 光が白い肌に落ちる、淡い水色
+  // 光が肌に落ちる、淡い照り返し
+  const spills = [];
   for (const [i, x, y, z, power] of [[1, 0.52, -0.38, 0.05, 0.05], [1, -0.52, -0.38, 0.05, 0.05], [4, 0, 0.12, 0, 0.05]]) {
     const l = new THREE.PointLight('#38d3e6', power, 0.6, 1.6);
     l.position.set(x, y, z);
     gear[i].scene.add(l);
+    spills.push(l);
   }
   // 足元の影
   const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d');
@@ -82,14 +85,13 @@ export async function createViewer(box, modelsUrl) {
     const i = o.morphTargetDictionary?.headset_fit;
     if (i !== undefined) o.morphTargetInfluences[i] = gear[1].scene.visible ? 1 : 0;
   });
-  let kind = 'cat', others;
+  let kind = 'cat';
   print.scene.visible = false; // バイザーを付けている間は、プリントを隠す
   async function headOf(id) {
     if (heads[id]) return heads[id];
-    others ??= fetch(modelsUrl.replace('models.json', 'heads.json')).then((r) => r.json());
-    const more = await others, open = async (name) => (await loader.parseAsync(Uint8Array.from(atob(more[name]), (c) => c.charCodeAt(0)).buffer, '')).scene;
+    const more = await (await fetch(modelsUrl.replace('models.json', `head_${id}.json`))).json(), open = async (name) => (await loader.parseAsync(Uint8Array.from(atob(more[name]), (c) => c.charCodeAt(0)).buffer, '')).scene;
     const [h, p] = await Promise.all([open(`head_cyber_${id}_01`), open(`face_print_${id}_01`)]);
-    p.traverse((o) => { if (o.isMesh) o.material = heads.cat.face.mesh.material.clone(); }); // 絵は 4 体で同じ 1 枚を使う
+    p.traverse((o) => { if (o.isMesh) o.material = heads.cat.face.mesh.material.clone(); }); // 絵は、どの頭も同じ 1 枚を使う
     for (const x of [h, p]) x.traverse((o) => { o.frustumCulled = false; });
     return (heads[id] ??= { head: h, print: p, face: new PrintFace(p, h) });
   }
@@ -102,9 +104,39 @@ export async function createViewer(box, modelsUrl) {
   bones.visible = false;
   scene.add(bones);
   const lines = [], ink = new THREE.MeshBasicMaterial({ name: 'ink', color: '#2b4a63', wireframe: true, transparent: true, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  /** まとめていない面(頭、鼻、ホログラム)と、まとめた面、目、照り返し、顔の線に、同じ配色を塗る */
+  const paint = () => {
+    const { colors, eye, core, spill, ink: line, inkOnPrimary } = resolve(viewer.colors);
+    SLOTS.forEach((name, i) => inks[i].copy(colors[name]));
+    for (const root of [pal, heads[kind].head]) root.traverse((o) => {
+      const m = o.material, color = colors[m?.name];
+      if (!color) return;
+      const glow = (m.userData.glow ??= glowOf(m)); // 発光の強さは、塗る前に 1 回だけ読む
+      m.color.copy(color);
+      m.emissive.copy(color).multiplyScalar(glow);
+      m.emissiveIntensity = 1;
+    });
+    eyes.eye.value.copy(eye);
+    eyes.core.value.copy(core);
+    for (const l of spills) l.color.copy(spill);
+    viewer.face.setInk(line, inkOnPrimary, colors.mat_nose);
+  };
   let apart = 0, action, idle = 0, now = '';
   const viewer = {
     renderer, scene, camera, controls, pal, eyes, face: heads.cat.face, tail, gear, mixer, paused: false,
+    variant: 'vinyl', colors: paletteOf('cat', 'vinyl'),
+    /** 配色を替える。名前(vinyl、natural、stealth、pastel)か、一部の色({ skin: '#...' })を渡す */
+    setPalette(next) {
+      if (typeof next === 'string') {
+        viewer.colors = paletteOf(kind, next);
+        viewer.variant = next;
+      } else {
+        viewer.colors = { ...viewer.colors, ...next };
+        viewer.variant = null; // 手で選んだ色は、動物を替えても残す
+      }
+      paint();
+      viewer.oncolor?.(viewer.colors, viewer.variant);
+    },
     play(id) {
       now = id;
       const [, , mood, sway] = MOTIONS.find((m) => m[0] === id);
@@ -147,6 +179,7 @@ export async function createViewer(box, modelsUrl) {
       const unit = gear[1].scene.getObjectByName('ear_unit'); // まとめた面では、節を骨として使っている。もとの縮尺は、圧縮で 1 ではない
       if (unit) unit.scale.copy(unit.userData.size ??= unit.scale.clone()).multiplyScalar(hide ? 0 : 1);
       fitHeadset();
+      viewer.setPalette(viewer.variant ?? {});
       if (wired) viewer.wire(true);
       if (boned) viewer.bones(true);
     },
@@ -241,6 +274,7 @@ export async function createViewer(box, modelsUrl) {
     controls.update();
     viewer.draw();
   });
+  viewer.setPalette('vinyl');
   viewer.play('idle');
   return viewer;
 }

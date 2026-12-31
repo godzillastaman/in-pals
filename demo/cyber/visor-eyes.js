@@ -8,6 +8,7 @@ export const FACES = Object.keys(TRAITS);
 
 const HEAD = /* glsl */ `
 uniform sampler2D uDots;
+uniform vec3 uEye, uCore; // 点の色と、中心の明るい色
 vec3 visorEyes(vec2 uv) {
   const float STEP = .014; // 点の間隔(m)
   vec2 m = vec2((uv.x - .5) * .92, (1. - uv.y) * .35 + 1.0325 - 1.207) / STEP + vec2(32., 8.5);
@@ -24,9 +25,8 @@ vec3 visorEyes(vec2 uv) {
   float edge = smoothstep(.46, .42, abs(uv.x - .5) * .92);
   float r = mix(.16, .47, smoothstep(0., .7, lit)), len = length(d);
   float disc = smoothstep(r + w, r - w, len);
-  vec3 cyan = vec3(.13, .74, .86), core = vec3(.46, .95, .98);
-  vec3 dot_ = mix(cyan, core, smoothstep(.42, .0, len) * lit) * (lit * 1.08 + .012);
-  return (dot_ * disc + cyan * halo * .035) * edge;
+  vec3 dot_ = mix(uEye, uCore, smoothstep(.42, .0, len) * lit) * (lit * 1.08 + .012);
+  return (dot_ * disc + uEye * halo * .035) * edge;
 }`;
 
 /** 行き過ぎてから戻るばね */
@@ -74,6 +74,8 @@ export class VisorEyes {
     this.bytes = new Uint8Array(COLS * ROWS);
     this.texture = new THREE.DataTexture(this.bytes, COLS, ROWS, THREE.RedFormat);
     this.texture.unpackAlignment = 1;
+    this.eye = { value: new THREE.Color(0.13, 0.74, 0.86) };
+    this.core = { value: new THREE.Color(0.46, 0.95, 0.98) };
     root.traverse((o) => {
       if (o.material?.name !== 'mat_visor_screen') return;
       const m = (o.material = o.material.clone());
@@ -81,7 +83,7 @@ export class VisorEyes {
       m.emissive.set(0);
       m.defines = { ...m.defines, USE_UV: '' };
       m.onBeforeCompile = (s) => {
-        s.uniforms.uDots = { value: this.texture };
+        Object.assign(s.uniforms, { uDots: { value: this.texture }, uEye: this.eye, uCore: this.core });
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += visorEyes(vUv);')
           .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directSpecular *= .06; reflectedLight.indirectSpecular *= .5;'); // 照明の映り込みが目より目立たないようにする
       };

@@ -1,6 +1,6 @@
 """Cyberkemono。ネコの頭、共通の体、ソケットごとの装備を別々の GLB に書き出す。動物の名前を付けると、その頭だけを書き出す。
 
-blender -b --python-exit-code 1 -P scripts/blender/cyber_cat.py -- <出力先> [fox | dog | rabbit]
+blender -b --python-exit-code 1 -P scripts/blender/cyber_cat.py -- <出力先> [cyber_animals.py にある名前]
 Blender の Z が上、-Y が正面、+X がキャラの左。寸法は三面図(1 m = 467 px、足裏 y=972)から取った。
 """
 import json
@@ -34,6 +34,7 @@ PAINT = {  # 名前, 色, 粗さ, 発光, 金属, 不透明度
     "skin": ("mat_skin", "#f3f2f1", 0.58, 0, 0, 1),
     "belly": ("mat_primary", "#e0dfde", 0.66, 0, 0, 1),
     "nose": ("mat_nose", "#1c1b1c", 0.36, 0, 0, 1),
+    "accent": ("mat_accent", "#d8d5d0", 0.50, 0, 0, 1),
     "shell": ("mat_outfit_primary", "#dfe2e6", 0.34, 0, 0.0, 1),
     "dark": ("mat_outfit_accent", "#4c5058", 0.50, 0, 0.08, 1),
     "ash": ("mat_outfit_ash", "#74777c", 0.46, 0, 0.12, 1),
@@ -128,8 +129,8 @@ def loft(bm, sections, seg=36, sub=6):
     bm.faces.new(rows[-1])
 
 
-def melt(name, build, key, tris, voxel=0.007, smooth=8, press=None, blend=None, more=45, keep=None):
-    """重ねた形を 1 枚の面にする。blend は、つなぎ目だけを余分にならす重み。press は、そのあと点を押し引きする関数。keep は、三角形を細かく残す所。"""
+def melt(name, build, key, tris, voxel=0.007, smooth=8, press=None, blend=None, more=45, keep=None, trim=None):
+    """重ねた形を 1 枚の面にする。blend は、つなぎ目だけを余分にならす重み。press は、そのあと点を押し引きする関数。keep は、三角形を細かく残す所。trim は、ほかの形に隠れるので捨てる所。"""
     bm = bmesh.new()
     build(bm)
     o = obj(name, bm, key, 0)
@@ -151,6 +152,13 @@ def melt(name, build, key, tris, voxel=0.007, smooth=8, press=None, blend=None, 
     if press:
         for v in o.data.vertices:
             press(v.co)
+    if trim:
+        bm = bmesh.new()
+        bm.from_mesh(o.data)
+        gone = {v for v in bm.verts if trim(v.co)}
+        bmesh.ops.delete(bm, geom=[f for f in bm.faces if all(v in gone for v in f.verts)], context="FACES")
+        bm.to_mesh(o.data)
+        bm.free()
     now = sum(len(p.vertices) - 2 for p in o.data.polygons)
     d = o.modifiers.new("e", "DECIMATE")
     d.ratio = min(1, tris / now)
@@ -334,7 +342,14 @@ EAR_IN = [(176, 219), (185, 236), (188, 268), (187, 305), (182, 334), (170, 352)
 EAR_N = V((.52, -.854, .02)).normalized()  # 開口の向き
 EAR_Y = -.069  # 開口の面の前後の位置
 EAR_BACK, EAR_DEEP, EAR_SINK = (.245, .115, 1.3), (.125, .030), .010  # 外側と内側の膨らみ(後ろ、下、反り)、内側の端を頭へ沈める量
-TUFTS, FLAP, FACE_Y, EAR_UNIT, NOSE, NOSE_3D = [], [], 0, True, None, None
+TUFTS, FLAP, FACE_Y, EAR_UNIT, NOSE, NOSE_3D, MOUTH_H, MOUTH_W = [], [], 0, True, None, None, 1, 1
+# 2 組目の 8 体で足した項目。意味は cyber_animals.py に書いた
+BALLS, PITS, MASK, PAINT_AT, HOOD, ACCENT, CREST, RIBS, LOCKS, TIERS = [], [], [], None, None, [], [], 0, None, []
+SNOUT, SHEET, TURN, TUCK, SHIFT, PRINT_NOSE, MOUTH_DROP, TRIS = [], [], None, False, (0, 0), True, 0, 15000
+EAR_EDGE = .35  # 耳の中の色の境目。0 で開口の線、1 で耳の外の輪郭
+spot = lambda x, s, y: V((x, s, 972 - y)) * PX  # 見本の px(顔の中心から、前後、上から)を m に直す
+size3 = lambda r: V((r,) * 3 if isinstance(r, (int, float)) else r) * PX
+both = lambda x: (1, -1) if x else (1,)  # 真ん中の物は 1 つ、ほかは左右に 1 つずつ
 KIND = ARGS[1] if len(ARGS) > 1 else "cat"
 if KIND != "cat":  # 三面図の px は、足裏の高さが 25 px 違う
     sys.path.insert(0, HERE)
@@ -347,6 +362,11 @@ if KIND != "cat":  # 三面図の px は、足裏の高さが 25 px 違う
     globals().update(shape)
     SKULL_T, FRONT_T = table(SKULL), table(FRONT)
     EAR_N = V(EAR_N).normalized()
+    if HOOD:
+        SHELL_T, CUT = table([(r[0] + 25, *r[1:]) for r in HOOD["SHELL"]]), HOOD["CUT"]
+    if MASK:
+        half = [(q.x, q.y) for q in curve([V((x, y, 0)) for x, y in MASK], 3)]
+        MASK = half + [(-x, y) for x, y in half[-2:0:-1]]
 
     def relief(x, z, flat=0):
         """ネコ以外の顔の起伏。横顔の線から頭の丸みを引いた分を、口元の出にする。"""
@@ -355,6 +375,8 @@ if KIND != "cat":  # 三面図の px は、足裏の高さが 25 px 違う
         far = look(FRONT_T, y)[0] if FRONT[0][0] < y < FRONT[-1][0] else base
         d = max(0, far - base) * PX * math.exp(-(ax / MUZZLE_W[0]) ** MUZZLE_W[1])
         d -= .021 * math.exp(-((ax - .172) / .078) ** 2 - ((z - 1.190 - FACE_Y) / .072) ** 2)
+        for px, py, r, deep in PITS:
+            d -= deep * PX * math.exp(-(((ax / PX - px) ** 2 + (972 - z / PX - py) ** 2) / r ** 2))
         if not NOSE:
             return d
         h, sx, sy, out = NOSE
@@ -394,6 +416,24 @@ def ear(bm, s):
             bm.faces.new(f if s > 0 else f[::-1])
 
 
+def inside(poly, x, y):
+    """多角形の縁までの距離(px)。内側が正。"""
+    far, within = 1e9, False
+    for (ax, ay), (bx, by) in zip(poly, poly[1:] + poly[:1]):
+        dx, dy = bx - ax, by - ay
+        t = max(0, min(1, ((x - ax) * dx + (y - ay) * dy) / max(dx * dx + dy * dy, 1e-9)))
+        far = min(far, (x - ax - dx * t) ** 2 + (y - ay - dy * t) ** 2)
+        if (ay > y) != (by > y) and x < dx * (y - ay) / dy + ax:
+            within = not within
+    return math.sqrt(far) * (1 if within else -1)
+
+
+def skull_front(p):
+    """p と同じ横と高さの所の、頭の丸みの前の面(m)。"""
+    w, f, b = (max(abs(v), 1e-3) * PX for v in look(SKULL_T, 997 - p[2] / PX))
+    return (b - f) / 2 - (b + f) / 2 * max(0, 1 - (abs(p[0]) / w) ** ROUND) ** (1 / ROUND)
+
+
 FLAP_ROUND = 2.8  # 垂れた耳の断面の丸み。2 で楕円、大きいほど縁が太い
 
 
@@ -429,6 +469,206 @@ def flap(bm, s):
     bm.faces.new(rows[-1])
 
 
+def fold(bm, s):
+    """前へ折れた耳。点の格子をなめらかな曲面にして、縁の丸い厚みを付ける。"""
+    lines = [curve([spot(*p) for p in row], 5) for row in SHEET]
+    grid = [list(r) for r in zip(*(curve(line, 5) for line in zip(*lines)))]  # 縦の線ごとに、付け根から先へ
+    n, m = len(grid), len(grid[0])
+    up = [[(grid[min(i + 1, n - 1)][j] - grid[max(i - 1, 0)][j]).cross(grid[i][min(j + 1, m - 1)] - grid[i][max(j - 1, 0)]).normalized() for j in range(m)] for i in range(n)]
+    thick = lambda i, j: 12 * PX * max(.12, (1 - abs(2 * i / (n - 1) - 1) ** 7) * (1 - (j / (m - 1)) ** 9)) ** .5
+    sides = [[[bm.verts.new((lambda p: (p.x * s, p.y, p.z))(grid[i][j] + up[i][j] * k * thick(i, j))) for j in range(m)] for i in range(n)] for k in (1, -1)]
+    a, b = sides
+    for i in range(n - 1):
+        for j in range(m - 1):
+            bm.faces.new((a[i][j], a[i + 1][j], a[i + 1][j + 1], a[i][j + 1]))
+            bm.faces.new((b[i][j], b[i][j + 1], b[i + 1][j + 1], b[i + 1][j]))
+    edge = [(i, 0) for i in range(n)] + [(n - 1, j) for j in range(1, m)] + [(i, m - 1) for i in range(n - 2, -1, -1)] + [(0, j) for j in range(m - 2, 0, -1)]
+    for (i, j), (k, l) in zip(edge, edge[1:] + edge[:1]):
+        bm.faces.new((a[i][j], b[i][j], b[k][l], a[k][l]))
+
+
+def tube(bm, points, seg=16, ribs=0):
+    """(x, s, y, 半径) の点を通る、太さの変わる管。先は丸く閉じる。"""
+    path = curve([V((*spot(*p[:3]), p[3] * PX)) for p in points], 24 if ribs else 6)
+    n = len(path)
+    at, up, rows = [V(p[:3]) for p in path], V((0, 0, 1)), []
+    for i in range(n):
+        t = (at[min(i + 1, n - 1)] - at[max(i - 1, 0)]).normalized()
+        up = (up - t * up.dot(t)).normalized()  # 前の輪の向きを引き継ぐ。ねじれない
+        r = path[i][3]
+        if ribs:
+            k = i / (n - 1) * ribs
+            r *= 1 - .10 * math.exp(-((k - round(k)) / .055) ** 2) * (0 < round(k) < ribs)
+        rows.append((at[i], t, up.copy(), r))
+    c, t, u, r = rows[-1]
+    rows += [(c + t * r * math.sin(a), t, u, max(r * math.cos(a), 1e-5)) for a in (.4, .8, 1.2, 1.5)]
+    rings = [[bm.verts.new(c + (u * math.cos(2 * math.pi * i / seg) + t.cross(u) * math.sin(2 * math.pi * i / seg)) * r) for i in range(seg)] for c, t, u, r in rows]
+    for a, b in zip(rings, rings[1:]):
+        for i in range(seg):
+            bm.faces.new((a[i], a[(i + 1) % seg], b[(i + 1) % seg], b[i]))
+    bm.faces.new(rings[0][::-1])
+    bm.faces.new(rings[-1])
+
+
+def horns():
+    """角、とげ、ひれ。"""
+    def build(bm):
+        for list_, sides in ((ACCENT, (1, -1)), (CREST, (1,))):
+            for points in list_:
+                for s in sides:
+                    p = [(q[0] * s, *q[1:]) for q in points]
+                    if len(p) == 2 and not isinstance(p[0][3], (int, float)):
+                        hull(bm, [(spot(*q[:3]), size3(q[3])) for q in p], 24)
+                    else:
+                        tube(bm, p, ribs=RIBS)
+    if not RIBS:
+        return melt("horns", build, "accent", 14900 - TRIS - (430 if NOSE_3D else 0), .0042, 7, trim=lambda co: skull_in(co) < .90)
+    bm = bmesh.new()
+    build(bm)
+    o = obj("horns", bm, "accent", 0)
+    d = o.modifiers.new("e", "DECIMATE")
+    d.ratio = 2800 / sum(len(p.vertices) - 2 for p in o.data.polygons)
+    apply(o)
+    return o
+
+
+def shell_at(angle, y):
+    """毛の丸みの、向き angle(真後ろが 180 度)、高さ y の点(px)。"""
+    w, f, b = (abs(v) for v in look(SHELL_T, y + 25))
+    c, d = math.sin(angle), -math.cos(angle)
+    r = ((abs(c) / max(w, 1e-3)) ** ROUND + (abs(d) / max((b + f) / 2, 1e-3)) ** ROUND) ** (-1 / ROUND)
+    return c * r, (b - f) / 2 + d * r
+
+
+def hood():
+    """頭にかぶさる毛。顔の側は、頭の中へ沈めて見えなくする。"""
+    def build(bm):
+        rows, seg = [], 240
+        for y, w, f, b in SHELL_T[1:-1]:
+            row = []
+            for i in range(seg):
+                a = 2 * math.pi * i / seg
+                x, k = shell_at(a, y - 25)
+                p = V((x, k, 0))
+                hide = step(-3, 3, inside(CUT, k, y - 25))
+                if hide:
+                    sw, sf, sb = (abs(v) for v in look(SKULL_T, y))
+                    c, d = math.sin(a), -math.cos(a)
+                    r = .92 * ((abs(c) / max(sw, 1e-3)) ** ROUND + (abs(d) / max((sb + sf) / 2, 1e-3)) ** ROUND) ** (-1 / ROUND)
+                    p = p.lerp(V((c * r, (sb - sf) / 2 + d * r, 0)), hide)
+                row.append(bm.verts.new(spot(p.x, p.y, y - 25)))
+            rows.append(row)
+        for a, b in zip(rows, rows[1:]):
+            for i in range(seg):
+                bm.faces.new((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]))
+        bm.faces.new(rows[0])
+        bm.faces.new(rows[-1][::-1])
+        for x, k, y, r in HOOD["BALLS"]:
+            for s in both(x):
+                hull(bm, [(spot(x * s, k, y), size3(r))])
+    return melt("hood", build, HOOD["KEY"], HOOD["TRIS"], .0045, HOOD.get("SOFT", 5), trim=lambda co: skull_in(co) < .97)
+
+
+def locks():
+    """毛の束。先の尖った、稜線のある房を重ねる。"""
+    bm, middle = bmesh.new(), V((0, 8, 0))
+    section = [(-1, 0), (-.62, .72), (-.22, .70), (.10, 1), (.60, .74), (1, 0), (0, -1)]
+
+    def tuft(points, wide, thick, root, fine=3, deep=.5):
+        path = curve([V(p) for p in points], fine)
+        n, rings = len(path), []
+        for i, p in enumerate(path):
+            t = (path[min(i + 1, n - 1)] - path[max(i - 1, 0)]).normalized()
+            up = V((p.x, p.y - middle.y, (p.z - 400) * .8))
+            up = (up - t * up.dot(t)).normalized()
+            k = i / (n - 1)
+            grow = root + (1 - root) * math.sin(math.pi / 2 * k / .35) if k < .35 else max(.04, 1 - ((k - .35) / .65) ** 1.7)
+            across = t.cross(up)
+            rings.append([bm.verts.new(spot(*(p + across * u * wide * grow + up * (h if h > 0 else -deep * (h < 0)) * thick * grow ** .8))) for u, h in section])
+        for a, b in zip(rings, rings[1:]):
+            for i in range(len(section)):
+                j = (i + 1) % len(section)
+                bm.faces.new((a[i], a[j], b[j], b[i]))
+        bm.faces.new(rings[0])
+        bm.faces.new(rings[-1])
+
+    for points, wide, thick in LOCKS["CENTER"]:
+        tuft(points, wide, thick, .15, 3, 1.3)
+    for points, wide, thick in LOCKS["MIRROR"]:
+        for s in (1, -1):
+            tuft([(x * s, k, y) for x, k, y in points], wide, thick, .5)
+    for y0, y1, lift, wide, start, gap in TIERS:
+        for i in range(9):
+            deg = start + gap * i
+            if deg > 181:
+                break
+            for s in both(0 if deg > 179 else 1):
+                points = []
+                for j in range(5):
+                    k = j / 4
+                    y = mix(y0, y1, k)
+                    x, d = shell_at(math.radians(deg), min(y, 500))
+                    out = V((x, d - middle.y, 0)).normalized() * (-22 + 26 * step(0, .35, k) + lift * k ** 2.2)
+                    points.append(((x + out.x) * s, d + out.y, y))
+                tuft(points, wide, 17, .8, 2)
+    return obj("locks", bm, "accent", 58)
+
+
+def snout():
+    """平たい楕円の鼻。穴を 2 つくぼませる。"""
+    line = [(q.x, q.y) for q in curve([V((x, y, 0)) for x, y in SNOUT], 4)]
+    line = line + [(-x, y) for x, y in line[-2:0:-1]]
+    cy = (SNOUT[0][1] + SNOUT[-1][1]) / 2
+    bm, rows = bmesh.new(), []
+    # (輪郭に対する倍率, 前の面からの奥行 px)
+    steps = [(i / 26, 0) for i in range(24)] + [(.93, .8), (.97, 2.8), (.995, 6), (1.0, 11), (.99, 22), (.98, 60)]
+    for r, back in steps:
+        ring = []
+        for x, y in line if r else [(0, cy)]:
+            x, y = x * r, cy + (y - cy) * r
+            pit = 9 * math.exp(-(((abs(x) - 28) / 9) ** 2 + ((y - 469) / 16) ** 2) ** 2)
+            ring.append(bm.verts.new(spot(x, mix(-201, -193, step(425, 520, y)) + back + pit, y)))
+        rows.append(ring)
+    n = len(line)
+    for a, b in zip(rows, rows[1:]):
+        for i in range(n):
+            j = (i + 1) % n
+            bm.faces.new((a[0], b[i], b[j]) if len(a) == 1 else (a[i], b[i], b[j], a[j]))
+    o = obj("nose", bm, "nose", 0)
+    d = o.modifiers.new("e", "DECIMATE")
+    d.ratio = 1500 / sum(len(p.vertices) - 2 for p in o.data.polygons)
+    apply(o)
+    return o
+
+
+def paint(o):
+    """口元か顔の面を、腹と同じ材質に分ける。境目の線で面を切るので、縁がぎざつかない。"""
+    if PAINT_AT == "mask":
+        field = lambda p: -inside(MASK, p.x / PX, 972 - p.z / PX) / 10 if p.y < -.05 else 1
+    else:
+        balls = [(spot(x * s, k, y), size3(r)) for x, k, y, r in BALLS for s in both(x)]
+        field = lambda p: min(sum(((p[i] - c[i]) / r[i]) ** 2 for i in range(3)) for c, r in balls) - 1.06 if p.y < -.05 else 1
+    if "mat_primary" not in o.data.materials:
+        o.data.materials.append(mat("belly"))
+    slot = o.data.materials.find("mat_primary")
+    bm = bmesh.new()
+    bm.from_mesh(o.data)
+    value = {v: field(v.co) for v in bm.verts}
+    cross = []
+    for e in bm.edges:
+        p, q = (value[v] for v in e.verts)
+        if p * q < 0 and .02 < p / (p - q) < .98:
+            cross.append((e, e.verts[0], p / (p - q)))
+    cut = [bmesh.utils.edge_split(e, v, t)[1] for e, v, t in cross]
+    bmesh.ops.connect_verts(bm, verts=cut)
+    for f in bm.faces:
+        if field(f.calc_center_median()) < 0:
+            f.material_index = slot
+    bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
+    bm.to_mesh(o.data)
+    bm.free()
+
+
 def nose(head):
     """立体の鼻。頭の面から盛り上がる、角の丸い逆三角形。縁は頭の中へ沈める。"""
     half, out = NOSE_3D
@@ -452,6 +692,23 @@ def nose(head):
     return obj("nose", bm, "nose", 0)
 
 
+def dodge(co, kind):
+    """耳当てをよける。turn は、横へ出た耳とひれを、付け根から後ろへずらして回す。tuck は、毛を耳当ての下へ寄せる。"""
+    x, y, z = co
+    w, f, b = (abs(q) for q in look(SHELL_T if HOOD else SKULL_T, max(300, min(505, 997 - z / PX))))
+    wall = lambda k: w * max(0, 1 - (abs(k - (b - f) / 2) / ((b + f) / 2)) ** ROUND) ** (1 / ROUND) * PX
+    side = math.copysign(1, x)
+    over = abs(x) - wall(y / PX)
+    if kind == "tuck":
+        near = 1 - step(.140, .185, math.hypot(y - .048, z - 1.193))
+        return V((x - side * max(0, over - 2 * PX) * near * (abs(x) > .25), y, z))
+    k = 1 if kind == "spin" else step(0, .03, over) * step(-.15, -.08, y)  # spin は、ひれのように、別の形をそのまま動かす
+    k *= abs(x) > .20
+    a, back = math.radians(TURN[0]) * k, TURN[1] * k
+    u, v = abs(x) - wall(30), y - 30 * PX
+    return V((side * (wall(30 + back) + u * math.cos(a) - v * math.sin(a)), (30 + back) * PX + u * math.sin(a) + v * math.cos(a), z)) if k else V(co)
+
+
 def headset_fit(o):
     """ヘッドセットを付けたときの変形。頬の毛は耳当ての下へ寄せ、垂れた耳は耳当ての外側へかぶせる。"""
     o.shape_key_add(name="Basis")
@@ -459,6 +716,10 @@ def headset_fit(o):
     rows = table(FLAP, 3) if FLAP else None
     for v, k in zip(o.data.vertices, key.data):
         x, y, z = v.co
+        if TURN or TUCK:
+            for g in v.groups:
+                k.co = dodge(v.co, o.vertex_groups[g.group].name)
+            continue
         out = step(1.01, 1.05, skull_in(v.co))
         row = 997 - z / PX
         if out <= 0 or abs(x) < .28:
@@ -476,7 +737,8 @@ def headset_fit(o):
 
 
 def ear_inner(o):
-    """耳の内側を、腹と同じ材質(mat_primary)に分ける。開口の線に沿って面を切り、境目をまっすぐにする。"""
+    """耳の内側を、腹と同じ材質(mat_primary)に分ける。縁の上の線に沿って面を切り、境目をまっすぐにする。
+    線を耳の中の壁に置くと、壁が線とほぼ平行なので、境目がぎざつく。"""
     o.data.materials.append(mat("belly"))
     bm = bmesh.new()
     bm.from_mesh(o.data)
@@ -485,11 +747,11 @@ def ear_inner(o):
         a = V((-n.y * s, n.x * s, 0)).normalized()
         b = n.cross(a)
         loop = []
-        for q in curve([V((x * PX, 0, high(y))) for x, y in EAR_IN], 2, True):
+        for q in curve([V((mix(x, u, EAR_EDGE) * PX, 0, high(mix(y, v, EAR_EDGE)))) for (x, y), (u, v) in zip(EAR_IN, EAR_OUT)], 2, True):
             q = V((q.x * s, EAR_Y + (EAR_N.x * (q.x - .225) + EAR_N.z * (q.z - 1.53)) / -EAR_N.y, q.z))
             loop.append(q)
         c = sum(loop, V()) / len(loop)
-        flat = [V(((q - c).dot(a), (q - c).dot(b))) * .97 for q in loop]
+        flat = [V(((q - c).dot(a), (q - c).dot(b))) for q in loop]
         see = lambda f: f.normal.dot(n) > .02 and -.150 < (f.calc_center_median() - c).dot(n) < .012
         near = lambda f: V(((f.calc_center_median() - c).dot(a), (f.calc_center_median() - c).dot(b)))
         for u, v in zip(flat, flat[1:] + flat[:1]):  # 線の近くの面だけを切る
@@ -499,15 +761,31 @@ def ear_inner(o):
             geom = list({e for f in faces for e in f.edges}) + faces + list({w for f in faces for w in f.verts})
             if faces:
                 bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=c + a * u.x + b * u.y, plane_no=(a * d.y - b * d.x).normalized())
+        def opening(f):
+            p, inside = near(f), False
+            for u, v in zip(flat, flat[1:] + flat[:1]):
+                if (u.y > p.y) != (v.y > p.y) and p.x < (v.x - u.x) * (p.y - u.y) / (v.y - u.y) + u.x:
+                    inside = not inside
+            return inside
+
+        # 頭の丸みとの境目も、線の上で切る
+        cross = []
+        for e in {e for f in bm.faces if f.normal.dot(n) > 0 and (f.calc_center_median() - c).dot(n) < .08 and opening(f) for e in f.edges}:
+            p, q = (skull_in(v.co) - 1.03 for v in e.verts)
+            if p * q < 0 and .02 < p / (p - q) < .98:
+                cross.append((e, e.verts[0], p / (p - q)))
+        cut = [bmesh.utils.edge_split(e, v, t)[1] for e, v, t in cross]
+        bmesh.ops.connect_verts(bm, verts=cut)
         bm.normal_update()
-        for f in bm.faces:
-            if see(f) and skull_in(f.calc_center_median()) > 1.008:  # 頭の丸みは、体の色のまま
-                p, inside = near(f), False
-                for u, v in zip(flat, flat[1:] + flat[:1]):
-                    if (u.y > p.y) != (v.y > p.y) and p.x < (v.x - u.x) * (p.y - u.y) / (v.y - u.y) + u.x:
-                        inside = not inside
-                if inside:
-                    f.material_index = 1
+        within = lambda f: f.normal.dot(n) > -.1 and opening(f) and skull_in(f.calc_center_median()) > 1.03  # 耳の裏と、頭の丸みは、体の色のまま
+
+        todo = [f for f in bm.faces if see(f) and within(f)]
+        for f in todo:
+            f.material_index = 1
+        while todo:  # 影になる壁は、つながりをたどって塗る。縁の線で止まるので、耳の裏へは回らない
+            for f in {g for e in todo.pop().edges for g in e.link_faces if g.material_index == 0 and within(g)}:
+                f.material_index = 1
+                todo.append(f)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
     bm.to_mesh(o.data)
     bm.free()
@@ -529,21 +807,37 @@ def head():
                 bm.faces.new((a[i], b[i], b[(i + 1) % seg], a[(i + 1) % seg]))
         bm.faces.new(rows[0])
         bm.faces.new(rows[-1][::-1])
+        for x, k, y, r in BALLS:
+            for s in both(x):
+                hull(bm, [(spot(x * s, k, y), size3(r))])
         for s in (-1, 1):
-            (flap if FLAP else ear)(bm, s)
+            if FLAP or SHEET or EAR_OUT:
+                (flap if FLAP else fold if SHEET else ear)(bm, s)
             for (tx, ts, ty), (x, k, y), wide, tall in TUFTS:  # 頬の毛。付け根の楕円から、先端の小さな玉まで
                 hull(bm, [((s * x * PX, k * PX, high(y + 25)), (24 * PX, wide * PX, tall * PX)), ((s * tx * PX, ts * PX, high(ty + 25)), (4 * PX,) * 3)])
 
     def face(co):
         if co.y < -.05:
-            co.y -= relief(co.x, co.z) * step(-.05, -.22, co.y)
+            d = relief(co.x, co.z)
+            if BALLS and d > 0:  # 玉がすでに出ている分は、足さない
+                d = max(0, d - max(0, skull_front(co) - co.y))
+            if MASK:
+                d -= 5 * PX * step(0, 5, inside(MASK, co.x / PX, 972 - co.z / PX))
+            co.y -= d * step(-.05, -.22, co.y)
 
     def seam(co):  # 耳の付け根
-        if abs(co.x) < .08 or co.z < (1.44 if FLAP else 1.32) or co.y > .27:
+        if BALLS and co.y < -.2:  # 口元の玉のつなぎ目
+            return .3 * (1 - step(1.1, 1.5, min(sum(((abs(co[i]) if i == 0 else co[i]) / PX - c[i]) ** 2 / (r[i] ** 2) for i in range(3)) for c, r in lumps)))
+        if abs(co.x) < .08 or co.z < root or co.y > .27 or co.y < -.21:
             return 0
         return 1 - step(1.02, 1.17, skull_in(co))
 
-    return melt("mesh_head", solid, "skin", 15000, 0.0042, 9, face, seam, keep=lambda co: .97 * step(-.26, -.31, co.y) * (1 - step(.10, .14, abs(co.x))) * step(.955, .975, co.z) * (1 - step(1.10, 1.13, co.z)))
+    def covered(co):  # 毛の下になる頭の面
+        return skull_in(co) < 1.02 and inside(CUT, co.y / PX, 972 - co.z / PX) < -14
+
+    lumps = [((x, k, 972 - y), r) for x, k, y, r in BALLS]
+    root = 1.44 if FLAP else 1.32 if KIND in ("cat", "fox", "rabbit") else high(max(y for _, y in EAR_OUT) + 25) if EAR_OUT else 1.32
+    return melt("mesh_head", solid, "skin", TRIS, 0.0042, 9, face, seam, trim=covered if HOOD else None, keep=lambda co: .97 * step(-.26, -.31, co.y) * (1 - step(.10, .14, abs(co.x))) * step(.955, .975, co.z) * (1 - step(1.10, 1.13, co.z)))
 
 
 # 胴の断面。(高さ, 横の半径, 中心 y, 前後の半径)
@@ -1224,18 +1518,36 @@ def shift(o, by):
 bpy.ops.wm.read_factory_settings(use_empty=True)
 os.makedirs(OUT, exist_ok=True)
 skull = head()
-if not FLAP:
+if EAR_OUT and not FLAP:
     ear_inner(skull)
 if KIND != "cat":
-    if FLAP or TUFTS:
+    if PAINT_AT:
+        paint(skull)
+    tip = [nose(skull)] if NOSE_3D else [snout()] if SNOUT else []
+    more = ([hood()] if HOOD else []) + ([horns()] if ACCENT else []) + ([locks()] if LOCKS else [])
+    for o in [skull] + more:  # ヘッドセットのよけ方を、形ごとに決めておく
+        way = "tuck" if TUCK and o.name in ("hood", "locks") else "turn" if TURN and o.name == "mesh_head" else "spin" if TURN and TURN[2] and o.name == "horns" else None
+        if way:
+            o.vertex_groups.new(name=way).add([v.index for v in o.data.vertices if way == "tuck" or not TURN[2] or v.co.z < high(TURN[2] + 25)], 1, "REPLACE")
+    if more:
+        skull = join([skull] + more, "mesh_head")
+    if FLAP or TUFTS or TURN or TUCK:
         headset_fit(skull)
+        skull.vertex_groups.clear()
     if not EAR_UNIT:
         skull["hidesEarUnit"] = True
-    parts = [skull] + ([nose(skull)] if NOSE_3D else [])
+    if not PRINT_NOSE:
+        skull["hidesPrintNose"] = True
+    if PAINT_AT:
+        skull["paintedFace"] = PAINT_AT  # プリントの線の色を、塗った面に合わせる
+    parts = [skull] + tip
     for o in parts:
         shade(o)
         shift(o, NECK)
-    export(f"head_cyber_{KIND}_01", parts + [socket(n, None, SOCKET[n] - NECK) for n in RIG["modularSlots"]["head"]["sockets"]])
+    ahead = {"socket_face_eyes": V((0, -SHIFT[0], SHIFT[1])) * PX}  # 口元の出た頭では、バイザーを少し前と上へ
+    export(f"head_cyber_{KIND}_01", parts + [socket(n, None, SOCKET[n] - NECK + ahead.get(n, V())) for n in RIG["modularSlots"]["head"]["sockets"]])
+    with open(f"{OUT}/head_cyber_{KIND}_01.json", "w") as f:  # プリントの板の作り方
+        json.dump({"shift": FACE_Y - SHIFT[1] * PX, "squash": MOUTH_H, "drop": MOUTH_DROP, "wide": MOUTH_W}, f)
     print("EXPORTED")
     sys.stdout.flush()
     os._exit(0)

@@ -1,5 +1,6 @@
 // 検査用の画像を描き、scripts/cyber.mjs へ送る。cyber.html#report?cat,dog で動く
 import * as THREE from 'three';
+import { VARIANTS } from './palette.js';
 import { FACES } from './visor-eyes.js';
 
 const CLIPS = ['idle', 'walk', 'run', 'cheer', 'jump', 'sit', 'spin'];
@@ -48,6 +49,31 @@ async function motions(v, kind, low) {
     if (low) low[clip] = floor;
   }
   await send(`${kind}_motion`, sheet);
+}
+
+/** 4 つの配色。左から、全装備の前と後ろ、素体、頭の後ろ、素顔 2 つ */
+async function palettes(v, kind) {
+  const S = 420, SHOTS = [[25, true, 'happy'], [150, true, 'happy'], [25, false, 'idle'], [205, false, 'idle', true], [0, false, 'idle', true], [35, false, 'love', true]];
+  const [sheet, g] = canvas(S * SHOTS.length, S * VARIANTS.length);
+  g.fillStyle = '#dcdddd';
+  g.fillRect(0, 0, sheet.width, sheet.height);
+  v.renderer.setSize(S, S, false);
+  v.tail.joints.forEach((j) => j.node.quaternion.copy(j.rest));
+  for (const [r, [variant]] of VARIANTS.entries()) {
+    v.setPalette(variant);
+    for (const [i, [deg, full, mood, near]] of SHOTS.entries()) {
+      v.gear.forEach((_, n) => v.show(n, full));
+      v.express(mood);
+      for (let k = 0; k < 90; k++) { v.eyes.nextBlink = v.face.next = 99; v.eyes.update(1 / 60, 0); v.face.update(1 / 60, 0); }
+      const t = deg * Math.PI / 180, y = near ? 1.34 : 0.93, c = new THREE.PerspectiveCamera(near ? 15 : 22.5, 1, 0.1, 20);
+      c.position.set(Math.sin(t) * 5, y + 0.1, Math.cos(t) * 5);
+      c.lookAt(0, y, 0);
+      v.renderer.render(v.scene, c);
+      g.drawImage(v.renderer.domElement, i * S, r * S);
+    }
+  }
+  v.setPalette('vinyl');
+  await send(`${kind}_palettes`, sheet);
 }
 
 export async function report(v, kinds) {
@@ -118,7 +144,10 @@ export async function report(v, kinds) {
       });
     });
     await send(`${kind}_faces`, sheet);
-    await motions(v, kind, kind === kinds[0] ? low : null); // 体と尻尾は 4 体で共通なので、測るのは 1 回
+    v.play('');
+    v.mixer.setTime(0);
+    await palettes(v, kind);
+    await motions(v, kind, kind === kinds[0] ? low : null); // 体と尻尾は、どの動物も共通なので、測るのは 1 回
     v.play('');
     v.mixer.setTime(0);
   }

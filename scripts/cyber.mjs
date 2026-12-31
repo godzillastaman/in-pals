@@ -1,5 +1,5 @@
 // Cyberkemono を作り、検査し、撮影し、見本と並べる。結果は build/cyber/report/ に置く
-//   npm run cyber                 4 体と装備の全部
+//   npm run cyber                 12 体と装備の全部
 //   npm run cyber -- dog fox      選んだ頭だけ。cat を選ぶと、体と装備も作り直す
 //   npm run cyber -- --look dog   作り直さず、今ある GLB を検査して撮影する
 // Blender と Edge の場所は、環境変数 BLENDER と BROWSER で替えられる
@@ -8,10 +8,11 @@ import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import sharp from 'sharp';
 import { createServer } from 'vite';
+import { ANIMALS as ALL } from '../demo/cyber/palette.js';
 
 const BLENDER = process.env.BLENDER ?? 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe';
 const BROWSER = process.env.BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
-const ALL = ['cat', 'fox', 'dog', 'rabbit'];
+const AT_ONCE = 3; // Blender を同時に動かす数。1 本で約 1 GB を使う
 const GLB = 'build/cyber/glb', OUT = 'demo/public/drafts/cyber', REPORT = 'build/cyber/report';
 const args = process.argv.slice(2), look = args.includes('--look'), approved = args.filter((a) => a === '--spec-approved');
 const given = args.filter((a) => a !== '--look' && a !== '--spec-approved');
@@ -38,15 +39,16 @@ const run = (command, list, { must = true, timeout = 300_000 } = {}) => new Prom
 // ---------- 作る ----------
 
 if (!look) {
-  await Promise.all(kinds.map((a) => run(BLENDER, ['-b', '--python-exit-code', '1', '-P', 'scripts/blender/cyber_cat.py', '--', GLB, ...(a === 'cat' ? [] : [a])])));
+  const queue = [...kinds];
+  await Promise.all(Array.from({ length: AT_ONCE }, async () => {
+    for (let a; (a = queue.shift());) await run(BLENDER, ['-b', '--python-exit-code', '1', '-P', 'scripts/blender/cyber_cat.py', '--', GLB, ...(a === 'cat' ? [] : [a])]);
+  }));
   const sheet = 'build/cyber/print_sheet.png';
   await run('node', ['scripts/print-sheet.mjs', 'assets/source/faces/print.jpg', sheet]);
-  // プリントの板の上下は、ネコの -0.0495 に、寸法の表の FACE_Y を足す
-  const table = readFileSync('scripts/blender/cyber_animals.py', 'utf8');
+  // プリントの板の上下は、ネコの -0.0495 に、頭ごとのずれを足す
   await Promise.all(kinds.map((a) => {
-    const own = (name, none) => table.split(`"${a}": dict(`)[1]?.split(/\n    \),/)[0].match(new RegExp(`\\b${name}=(-?[\\d.]+)`))?.[1] ?? none;
-    if (a !== 'cat' && !own('FACE_Y')) throw new Error(`cyber_animals.py に ${a} の FACE_Y がない`);
-    return run('node', ['scripts/decal-face.mjs', `${GLB}/head_cyber_${a}_01.glb`, `${OUT}/face_print_${a}_01.glb`, sheet, '0.594', (-0.0495 + Number(own('FACE_Y', 0))).toFixed(4), own('MOUTH_H', '1')]);
+    const own = a === 'cat' ? { shift: 0, squash: 1, drop: 0, wide: 1 } : JSON.parse(readFileSync(`${GLB}/head_cyber_${a}_01.json`, 'utf8'));
+    return run('node', ['scripts/decal-face.mjs', `${GLB}/head_cyber_${a}_01.glb`, `${OUT}/face_print_${a}_01.glb`, sheet, '0.594', (-0.0495 + own.shift).toFixed(4), ...[own.squash, own.drop, own.wide].map(String)]);
   }));
   await run('node', ['scripts/cyber-pack.mjs', GLB, OUT]);
   say(`作成: ${kinds.join('、')}`);
@@ -54,9 +56,11 @@ if (!look) {
 
 // ---------- 検査 ----------
 
-const checked = await run('node', ['scripts/cyber-check.mjs', ...approved], { must: false });
+const [checked, tinted] = await Promise.all([run('node', ['scripts/cyber-check.mjs', ...approved], { must: false }), run('node', ['scripts/cyber-palette.mjs'], { must: false })]);
 say(checked.text.trim());
 say(`node ${['scripts/cyber-check.mjs', ...approved].join(' ')} の終了コード: ${checked.code}`);
+say(tinted.text.trim());
+say(`node scripts/cyber-palette.mjs の終了コード: ${tinted.code}`);
 
 // ---------- 撮影 ----------
 
@@ -73,19 +77,20 @@ async function shoot() {
         request.on('end', () => {
           const body = Buffer.concat(chunks);
           if (name === 'end') end(body.toString());
-          else if (/^[a-z]+_(bare|gear|around|faces|motion)$/.test(name)) writeFileSync(`${REPORT}/${name}.png`, body);
+          else if (/^[a-z]+_(bare|gear|around|faces|palettes|motion)$/.test(name)) writeFileSync(`${REPORT}/${name}.png`, body);
           response.end();
         });
       });
     },
   };
-  for (const a of kinds) for (const n of ['bare', 'gear', 'around', 'faces', 'motion']) rmSync(`${REPORT}/${a}_${n}.png`, { force: true });
+  for (const a of kinds) for (const n of ['bare', 'gear', 'around', 'faces', 'palettes', 'motion']) rmSync(`${REPORT}/${a}_${n}.png`, { force: true });
   const server = await createServer({ root: 'demo', configFile: 'demo/vite.config.ts', logLevel: 'error', plugins: [receive], server: { host: '127.0.0.1', port: 5198, strictPort: false, hmr: false } });
   await server.listen();
   const browser = spawn(BROWSER, ['--headless=new', '--disable-extensions', '--no-first-run', `--user-data-dir=${resolve('build/cyber/edge-report')}`, '--remote-debugging-port=0', `${server.resolvedUrls.local[0]}cyber.html#report?${kinds.join()}`], { stdio: 'ignore' });
   const failed = new Promise((_, fail) => {
     browser.on('error', fail);
-    setTimeout(() => fail(new Error('120 秒たっても、撮影が終わらない')), 120_000).unref();
+    const limit = 60 + 30 * kinds.length;
+    setTimeout(() => fail(new Error(`${limit} 秒たっても、撮影が終わらない`)), limit * 1000).unref();
   });
   try {
     const said = JSON.parse(await Promise.race([ended, failed]));
@@ -152,6 +157,6 @@ for (const a of kinds) {
   say(a);
   await compare(a, `${REPORT}/${a}_bare.png`);
 }
-say(`画像: ${REPORT}/ の <名前>_compare.jpg(上が見本、下が今)と <名前>_around.png(上が全装備、下がヘッドセットだけ)、<名前>_faces.png(表情 16 種)、<名前>_motion.png(動き 7 種)`);
+say(`画像: ${REPORT}/ の <名前>_compare.jpg(上が見本、下が今)と <名前>_around.png(上が全装備、下がヘッドセットだけ)、<名前>_faces.png(表情 16 種)、<名前>_palettes.png(配色 4 つ)、<名前>_motion.png(動き 7 種)`);
 writeFileSync(`${REPORT}/report.txt`, `${log.join('\n')}\n`);
-process.exit(checked.code || (sunk.length ? 1 : 0));
+process.exit(checked.code || tinted.code || (sunk.length ? 1 : 0));
