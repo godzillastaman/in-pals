@@ -1,7 +1,8 @@
 // 描画の回数を減らすために、1 つの部品の中の面を、読み込んだあとで 1 つにまとめる。
-// 色、粗さ、金属、発光は頂点に持たせるので、見た目は変わらない。GLB は mat_* で分かれたままなので、名前で色を替える決まりも変わらない。
+// 頂点には、くぼみの陰、粗さ、金属、発光の強さと、材質の番号を持たせる。色は番号で配色の表(uniform)から読むので、面をまとめ直さずに替えられる。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { SLOTS } from './palette.js';
 
 const KEEP = /^mat_(visor_screen|face_decal|emissive_holo)$/; // 式で動く画面、絵、透ける面は、まとめない
 
@@ -13,12 +14,13 @@ const floats = (a, size) => {
 };
 const fill = (count, values) => new THREE.BufferAttribute(Float32Array.from({ length: count * values.length }, (_, i) => values[i % values.length]), values.length);
 
-/** すべての部品で同じ材質を使う。粗さと金属と発光は、頂点から読む */
-export function sharedMaterial() {
+/** すべての部品で同じ材質を使う。palette は、SLOTS の順に並べた THREE.Color */
+export function sharedMaterial(palette) {
   const m = new THREE.MeshStandardMaterial({ name: 'mat_merged', vertexColors: true, roughness: 1, metalness: 1 });
   m.onBeforeCompile = (s) => {
-    s.vertexShader = `attribute vec2 finish;\nattribute vec3 glow;\nvarying vec2 vFinish;\nvarying vec3 vGlow;\n${s.vertexShader}`
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;\nvGlow = glow;');
+    s.uniforms.uPalette = { value: palette };
+    s.vertexShader = `uniform vec3 uPalette[${SLOTS.length}];\nattribute vec4 finish;\nvarying vec2 vFinish;\nvarying vec3 vGlow;\n${s.vertexShader}`
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvec3 slotColor = uPalette[int(finish.w + .5)];\nvColor.rgb *= slotColor;\nvFinish = finish.xy;\nvGlow = slotColor * finish.z;');
     s.fragmentShader = `varying vec2 vFinish;\nvarying vec3 vGlow;\n${s.fragmentShader}`
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;')
@@ -26,6 +28,9 @@ export function sharedMaterial() {
   };
   return m;
 }
+
+/** 発光の強さ。GLB の発光は、材質の色に強さを掛けた値になっている */
+export const glowOf = (m) => Math.max(...m.emissive.toArray()) * m.emissiveIntensity / Math.max(...m.color.toArray());
 
 /** root の中の面を 1 つにまとめる。節が動く部品(尻尾)は、節を骨として扱う */
 export function mergePart(root, material) {
@@ -42,11 +47,10 @@ export function mergePart(root, material) {
     to.setAttribute('normal', floats(from.attributes.normal, 3));
     if (own) to.applyMatrix4(own.skeleton.boneInverses[0].clone().multiply(own.bindMatrix).invert().multiply(mesh.skeleton.boneInverses[0]).multiply(mesh.bindMatrix)); // 圧縮で面ごとに違う縮尺を、そろえる
     else to.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld));
-    const color = from.attributes.color ? floats(from.attributes.color, 3) : fill(n, [1, 1, 1]), base = m.color.toArray();
-    for (let i = 0; i < color.array.length; i++) color.array[i] *= base[i % 3];
-    to.setAttribute('color', color);
-    to.setAttribute('finish', fill(n, [m.roughness, m.metalness]));
-    to.setAttribute('glow', fill(n, m.emissive.toArray().map((v) => v * m.emissiveIntensity)));
+    const slot = SLOTS.indexOf(m.name);
+    if (slot < 0) throw new Error(`palette.js に無い材質: ${m.name}`);
+    to.setAttribute('color', from.attributes.color ? floats(from.attributes.color, 3) : fill(n, [1, 1, 1]));
+    to.setAttribute('finish', fill(n, [m.roughness, m.metalness, glowOf(m), slot]));
     if (own || nodes.length > 1) {
       to.setAttribute('skinIndex', own ? new THREE.BufferAttribute(Uint16Array.from(floats(from.attributes.skinIndex, 4).array), 4) : new THREE.BufferAttribute(Uint16Array.from(fill(n, [nodes.indexOf(mesh.parent), 0, 0, 0]).array), 4));
       to.setAttribute('skinWeight', own ? floats(from.attributes.skinWeight, 4) : fill(n, [1, 0, 0, 0]));

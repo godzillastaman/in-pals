@@ -1,5 +1,7 @@
 // 検査用の画像を描き、scripts/cyber.mjs へ送る。cyber.html#report?cat,dog で動く
 import * as THREE from 'three';
+import { GEAR_SETS } from './gear-sets.js';
+import { ANIMALS, VARIANTS } from './palette.js';
 import { FACES } from './visor-eyes.js';
 
 const CLIPS = ['idle', 'walk', 'run', 'cheer', 'jump', 'sit', 'spin'];
@@ -18,7 +20,7 @@ const canvas = (w, h) => {
 const send = async (name, o) => fetch(`/report/${name}`, { method: 'POST', body: await new Promise((done) => o.toBlob(done)) });
 
 /** 動き 7 種を、通しで進める。1 秒 60 コマで 4 秒。画像は 8 コマずつ、いちばん低い点は 2 コマごとに測る */
-async function motions(v, kind, low) {
+async function motions(v, kind, low, tag = '') {
   const S = 300, [sheet, g] = canvas(S * 8, S * CLIPS.length), c = new THREE.PerspectiveCamera(27, 1, 0.1, 20);
   g.fillStyle = '#dcdddd';
   g.fillRect(0, 0, S * 8, S * CLIPS.length);
@@ -45,13 +47,86 @@ async function motions(v, kind, low) {
         g.drawImage(v.renderer.domElement, ((k / 30) | 0) * S, r * S);
       }
     }
-    if (low) low[clip] = floor;
+    if (low) low[tag + clip] = floor;
   }
   await send(`${kind}_motion`, sheet);
 }
 
-export async function report(v, kinds) {
-  const low = {};
+/** 4 つの配色。左から、全装備の前と後ろ、素体、頭の後ろ、素顔 2 つ */
+async function palettes(v, kind) {
+  const S = 420, SHOTS = [[25, true, 'happy'], [150, true, 'happy'], [25, false, 'idle'], [205, false, 'idle', true], [0, false, 'idle', true], [35, false, 'love', true]];
+  const [sheet, g] = canvas(S * SHOTS.length, S * VARIANTS.length);
+  g.fillStyle = '#dcdddd';
+  g.fillRect(0, 0, sheet.width, sheet.height);
+  v.renderer.setSize(S, S, false);
+  v.tail.joints.forEach((j) => j.node.quaternion.copy(j.rest));
+  for (const [r, [variant]] of VARIANTS.entries()) {
+    v.setPalette(variant);
+    for (const [i, [deg, full, mood, near]] of SHOTS.entries()) {
+      v.gear.forEach((_, n) => v.show(n, full));
+      v.express(mood);
+      for (let k = 0; k < 90; k++) { v.eyes.nextBlink = v.face.next = 99; v.eyes.update(1 / 60, 0); v.face.update(1 / 60, 0); }
+      const t = deg * Math.PI / 180, y = near ? 1.34 : 0.93, c = new THREE.PerspectiveCamera(near ? 15 : 22.5, 1, 0.1, 20);
+      c.position.set(Math.sin(t) * 5, y + 0.1, Math.cos(t) * 5);
+      c.lookAt(0, y, 0);
+      v.renderer.render(v.scene, c);
+      g.drawImage(v.renderer.domElement, i * S, r * S);
+    }
+  }
+  v.setPalette('vinyl');
+  await send(`${kind}_palettes`, sheet);
+}
+
+/** 装備の組。ネコに付けて見本と同じ構図、5 つの角度、配色、動きを撮り、12 体にも付けてめり込みを見る */
+async function gearSet(v, set, settle, low) {
+  await v.setAnimal('cat');
+  await v.setGear(set);
+  if (v.gearSet !== set) throw new Error(`装備を替えられない: ${set}`);
+  v.gear.forEach((_, i) => v.show(i, true));
+  v.tail.joints.forEach((j) => j.node.quaternion.copy(j.rest));
+  settle();
+  v.renderer.setSize(2000, 1125, false);
+  v.drawSheet();
+  const [whole, w] = canvas(2000, 1125);
+  w.drawImage(v.renderer.domElement, 0, 0);
+  await send(`${set}_gear`, whole);
+  const S = 640, [around, g] = canvas(S * 3, S * 2), c = new THREE.PerspectiveCamera(24, 1, 0.1, 20);
+  g.fillStyle = '#dcdddd';
+  g.fillRect(0, 0, S * 3, S * 2);
+  v.renderer.setSize(S, S, false);
+  [[-35, 1], [35, 1], [90, 1.2], [145, 1.2], [215, 1.2], [20, 2.4]].forEach(([deg, y], i) => {
+    const t = deg * Math.PI / 180;
+    c.position.set(Math.sin(t) * 5, y, Math.cos(t) * 5);
+    c.lookAt(0, 0.93, 0);
+    v.renderer.render(v.scene, c);
+    g.drawImage(v.renderer.domElement, (i % 3) * S, ((i / 3) | 0) * S);
+  });
+  await send(`${set}_around`, around);
+  const A = 300, [all, a] = canvas(A * 8, A * 6);
+  a.fillStyle = '#dcdddd';
+  a.fillRect(0, 0, A * 8, A * 6);
+  v.renderer.setSize(A, A, false);
+  for (const [n, kind] of ANIMALS.entries()) {
+    await v.setAnimal(kind);
+    settle();
+    [0, 40, 90, 150].forEach((deg, i) => {
+      const t = deg * Math.PI / 180, near = new THREE.PerspectiveCamera(17, 1, 0.1, 20);
+      near.position.set(Math.sin(t) * 5, 1.5, Math.cos(t) * 5);
+      near.lookAt(0, 1.36, 0);
+      v.renderer.render(v.scene, near);
+      a.drawImage(v.renderer.domElement, ((n % 2) * 4 + i) * A, (n >> 1) * A);
+    });
+  }
+  await send(`${set}_animals`, all);
+  await v.setAnimal('cat');
+  await palettes(v, set);
+  await motions(v, set, low, `${set} `);
+  v.play('');
+  v.mixer.setTime(0);
+}
+
+export async function report(v, jobs) {
+  const low = {}, kinds = jobs.filter((a) => ANIMALS.includes(a));
   v.renderer.setAnimationLoop(null);
   v.play('');
   v.eyes.pointer = [0, 0];
@@ -118,9 +193,13 @@ export async function report(v, kinds) {
       });
     });
     await send(`${kind}_faces`, sheet);
-    await motions(v, kind, kind === kinds[0] ? low : null); // 体と尻尾は 4 体で共通なので、測るのは 1 回
+    v.play('');
+    v.mixer.setTime(0);
+    await palettes(v, kind);
+    await motions(v, kind, kind === kinds[0] ? low : null); // 体と尻尾は、どの動物も共通なので、測るのは 1 回
     v.play('');
     v.mixer.setTime(0);
   }
+  for (const set of jobs.filter((a) => GEAR_SETS[a])) await gearSet(v, set, settle, low);
   return low;
 }

@@ -9,6 +9,7 @@
     "validate": "node scripts/validate.mjs",
     "cyber": "node scripts/cyber.mjs",
     "cyber:check": "node scripts/cyber-check.mjs",
+    "cyber:palette": "node scripts/cyber-palette.mjs",
     "decal-face": "node scripts/decal-face.mjs",
     "registry": "node scripts/registry.mjs"
   },
