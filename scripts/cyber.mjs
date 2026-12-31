@@ -44,9 +44,9 @@ if (!look) {
   // プリントの板の上下は、ネコの -0.0495 に、寸法の表の FACE_Y を足す
   const table = readFileSync('scripts/blender/cyber_animals.py', 'utf8');
   await Promise.all(kinds.map((a) => {
-    const own = a === 'cat' ? '0' : table.split(`"${a}": dict(`)[1]?.match(/FACE_Y=(-?[\d.]+)/)?.[1];
-    if (own === undefined) throw new Error(`cyber_animals.py に ${a} の FACE_Y がない`);
-    return run('node', ['scripts/decal-face.mjs', `${GLB}/head_cyber_${a}_01.glb`, `${OUT}/face_print_${a}_01.glb`, sheet, '0.594', (-0.0495 + Number(own)).toFixed(4)]);
+    const own = (name, none) => table.split(`"${a}": dict(`)[1]?.split(/\n    \),/)[0].match(new RegExp(`\\b${name}=(-?[\\d.]+)`))?.[1] ?? none;
+    if (a !== 'cat' && !own('FACE_Y')) throw new Error(`cyber_animals.py に ${a} の FACE_Y がない`);
+    return run('node', ['scripts/decal-face.mjs', `${GLB}/head_cyber_${a}_01.glb`, `${OUT}/face_print_${a}_01.glb`, sheet, '0.594', (-0.0495 + Number(own('FACE_Y', 0))).toFixed(4), own('MOUTH_H', '1')]);
   }));
   await run('node', ['scripts/cyber-pack.mjs', GLB, OUT]);
   say(`作成: ${kinds.join('、')}`);
@@ -73,13 +73,13 @@ async function shoot() {
         request.on('end', () => {
           const body = Buffer.concat(chunks);
           if (name === 'end') end(body.toString());
-          else if (/^[a-z]+_(bare|around)$/.test(name)) writeFileSync(`${REPORT}/${name}.png`, body);
+          else if (/^[a-z]+_(bare|around|faces)$/.test(name)) writeFileSync(`${REPORT}/${name}.png`, body);
           response.end();
         });
       });
     },
   };
-  for (const a of kinds) for (const n of ['bare', 'around']) rmSync(`${REPORT}/${a}_${n}.png`, { force: true });
+  for (const a of kinds) for (const n of ['bare', 'around', 'faces']) rmSync(`${REPORT}/${a}_${n}.png`, { force: true });
   const server = await createServer({ root: 'demo', configFile: 'demo/vite.config.ts', logLevel: 'error', plugins: [receive], server: { host: '127.0.0.1', port: 5198, strictPort: false, hmr: false } });
   await server.listen();
   const browser = spawn(BROWSER, ['--headless=new', '--disable-extensions', '--no-first-run', `--user-data-dir=${resolve('build/cyber/edge-report')}`, '--remote-debugging-port=0', `${server.resolvedUrls.local[0]}cyber.html#report?${kinds.join()}`], { stdio: 'ignore' });
@@ -147,6 +147,6 @@ for (const a of kinds) {
   say(a);
   await compare(a, `${REPORT}/${a}_bare.png`);
 }
-say(`画像: ${REPORT}/ の <名前>_compare.jpg(上が見本、下が今)と <名前>_around.png(上が全装備、下がヘッドセットだけ)`);
+say(`画像: ${REPORT}/ の <名前>_compare.jpg(上が見本、下が今)と <名前>_around.png(上が全装備、下がヘッドセットだけ)、<名前>_faces.png(表情 16 種)`);
 writeFileSync(`${REPORT}/report.txt`, `${log.join('\n')}\n`);
 process.exit(checked.code);

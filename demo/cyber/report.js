@@ -1,5 +1,6 @@
 // 検査用の画像を描き、scripts/cyber.mjs へ送る。cyber.html#report?cat,dog で動く
 import * as THREE from 'three';
+import { FACES } from './visor-eyes.js';
 
 const canvas = (w, h) => {
   const o = Object.assign(document.createElement('canvas'), { width: w, height: h });
@@ -46,5 +47,26 @@ export async function report(v, kinds) {
       });
     });
     await send(`${kind}_around`, around);
+    // 表情 16 種。上の 2 行は正面、下の 2 行は斜め 35 度
+    const F = 300, [sheet, f] = canvas(F * 8, F * 4);
+    f.fillStyle = '#dcdddd';
+    f.fillRect(0, 0, F * 8, F * 4);
+    v.renderer.setSize(F, F, false);
+    v.gear.forEach((_, i) => v.show(i, false));
+    c.fov = 11;
+    c.updateProjectionMatrix();
+    FACES.forEach((name, i) => {
+      v.express(name);
+      for (let k = 0; k < 40; k++) { v.face.next = 99; v.face.update(1 / 60, 0); }
+      v.face.show(name); // 話す表情は動き続けるので、選んだ絵に戻す
+      [0, 35].forEach((deg, r) => {
+        const t = deg * Math.PI / 180;
+        c.position.set(Math.sin(t) * 5, 1.25, Math.cos(t) * 5);
+        c.lookAt(0, 1.22, 0);
+        v.renderer.render(v.scene, c);
+        f.drawImage(v.renderer.domElement, (i % 8) * F, (r * 2 + (i >> 3)) * F);
+      });
+    });
+    await send(`${kind}_faces`, sheet);
   }
 }
