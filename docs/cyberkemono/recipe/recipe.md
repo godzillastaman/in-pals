@@ -9,15 +9,15 @@
 | 部品 | 付ける場所 | 三角形 | 容量 | 中身 |
 |---|---|---|---|---|
 | 体 | (土台) | 14,014 | 136 KB | 骨 18 本、動き 7 つ、ソケット 5 つ |
-| 頭 | 首 | 15,568 | 82 KB | 耳、鼻、口元。ソケット 4 つ |
-| 顔のプリント | 頭の表面 | 2,712 | 277 KB | 透明の板 1 枚と、16 種の絵 |
+| 頭 | 首 | 15,658 | 83 KB | 耳、鼻、口元。ソケット 4 つ |
+| 顔のプリント | 頭の表面 | 2,710 | 215 KB | 透明の板 1 枚と、16 種の絵 |
 | バイザー | 目の前 | 3,668 | 49 KB | 枠、画面、光る線 |
 | ヘッドセット | 頭頂 | 4,892 | 42 KB | 耳当て、アンテナ、マイク、帯 |
 | バックパック | 背中 | 4,960 | 43 KB | 噴射口 2 つ、肩ひも |
 | 尻尾 | 腰 | 3,580 | 49 KB | 付け根と 4 節 |
 | ホログラム | 左手 | 2,380 | 22 KB | 手首の板、投影機 |
 | ブレード | 右手 | 1,436 | 16 KB | 手首の板、刃 |
-| 合計 |  | 53,210 | 718 KB |  |
+| 合計 |  | 53,298 | 659 KB |  |
 
 ### 工程
 
@@ -33,10 +33,10 @@
 
 | 頭 | 幅 × 高さ × 奥行(m) | 三角形 | 容量 | 板の高さ | 形の違い |
 | --- | --- | --- | --- | --- | --- |
-| ネコ | 0.86 × 0.84 × 0.79 | 15,568 | 82 KB | 基準 | 三角の耳。口元に「ω」の段差 |
-| キツネ | 0.96 × 0.90 × 0.86 | 15,828 | 80 KB | 20 mm 下 | 高く尖った耳、前へ出た口元、立体の鼻、頬の毛が左右 3 房ずつ |
+| ネコ | 0.86 × 0.84 × 0.79 | 15,658 | 83 KB | 基準 | 三角の耳。口元に「ω」の段差 |
+| キツネ | 0.96 × 0.90 × 0.86 | 15,930 | 81 KB | 20 mm 下 | 高く尖った耳、前へ出た口元、立体の鼻、頬の毛が左右 3 房ずつ |
 | イヌ | 1.10 × 0.74 × 0.84 | 15,396 | 76 KB | 2 mm 上 | 頭頂から外へ折れて垂れる耳、丸い口元、立体の鼻 |
-| ウサギ | 0.84 × 1.10 × 0.78 | 15,588 | 69 KB | 3 mm 上 | 長い耳、低い口元 |
+| ウサギ | 0.84 × 1.10 × 0.78 | 15,446 | 68 KB | 3 mm 上 | 長い耳、低い口元 |
 
 ### 形の作り方の違い
 
@@ -253,7 +253,7 @@ y = -0.412 * k * cos(u / 0.415)
 - **肩ひも**: 肩の上は中心から、脇の下は真横から、体の表面へ線を当てて 36 点を求めます。脇の下の輪は、中心 (y 0.026, z 0.732)、横 158 mm、縦 144 mm の楕円です。ならしては表面へ戻す処理を 3 回します。留め具 3 つは、横の画像の位置に最も近い点へ付けます。
 - **手首の装備**: 半径 90 mm の円筒に沿う鞍形の板を、下の暗い板より 8 mm 小さく重ねます。左がホログラム、右がブレードです。
 
-## 色は白、灰色 4 段、水色、橙色に絞る
+## 元の色は白、灰色 4 段、水色、橙色に絞る
 
 画像は使わず、すべて単色の材質です。例外は、素体の顔のプリントと、目を動かせない環境のために入れた、笑った目の静止画 1 枚です。
 
@@ -273,9 +273,38 @@ y = -0.412 * k * cos(u / 0.415)
 | `mat_emissive_amber` | #ffb84a | 0.4 | 0 | 0.9 | バイザーとマイクの橙色 |
 | `mat_emissive_holo` | #7feaf5 | 0.4 | 0 | 0.35 | ホログラム。不透明度 26% |
 
-ファイルの中の材質は、色替えのために名前で分けたままにします。表示するときに、部品ごとに 1 つの面へまとめ、色、粗さ、金属、発光を頂点に持たせます。描画は 60 回から 13 回に減り、三角形の数は変わりません。画面、顔のプリント、ホログラムはまとめません。
+ファイルの中の材質は、色替えのために名前で分けたままにします。表示するときに、部品ごとに 1 つの面へまとめ、くぼみの陰、粗さ、金属、発光の強さと、材質の番号を頂点に持たせます。色は、番号で配色の表から読みます。描画は 60 回から 13 回に減り、三角形の数は変わりません。画面、顔のプリント、ホログラムはまとめません。
 
-表示側は、部屋の映り込みの明るさ 0.54、主な光 0.8(左上の前)、後ろの光 1.05(右の奥)です。頬と首に落ちる水色は、強さ 0.05、届く距離 0.6 m の点光源 3 つで作っています。
+表示側は、部屋の映り込みの明るさ 0.54、主な光 0.8(左上の前)、後ろの光 1.05(右の奥)です。頬と手に落ちる光は、配色の光と同じ色で、強さ 0.05、届く距離 0.6 m の点光源 3 つで作っています。
+
+## 配色は 7 つの名前で書き、4 体に 4 つずつ用意した
+
+色は 1 つの表を書き換えるだけで替わります。面をまとめ直さず、描画は 13 回のままで、切り替えは手元の PC で約 0.03 ミリ秒でした。GLB と画像は増えません。
+
+| 名前 | 塗る所 |
+|---|---|
+| `skin` | 体、頭 |
+| `primary` | 腹、耳の内側 |
+| `nose` | 立体の鼻(キツネ、イヌ) |
+| `outfit` | 装備の外板 |
+| `trim` | ひも、台、くぼみ |
+| `glow` | 光る線、バイザーの目 |
+| `signal` | 差し色の光 |
+
+| 配色 | 内容 |
+|---|---|
+| `vinyl` | 白いソフビと白い装備。初めの配色 |
+| `natural` | 動物の毛の色 |
+| `stealth` | 黒い体と黒い装備に、鮮やかな光 |
+| `pastel` | 淡い色の体と白い装備 |
+
+### 計算で決まる色
+
+`trim` から灰色 3 段を、`glow` から刃、光る管、ホログラム、バイザーの目、頬への照り返しを計算します。白い素体での色の差を、そのまま保ちます。素顔の線は、黒と #eef0f4 のうち、体の色との明るさの比が大きいほうを選びます。黒い体では線の縁だけを明るくするので、瞳は黒いまま残ります。
+
+### 検査
+
+`npm run cyber:palette` は、4 体に 4 つの配色がそろっているか、部品に表の無い材質が混ざっていないか、線と光の明るさの比が 3 以上あるかを調べます。今の最小は 5.28 です。
 
 ## 骨は 18 本、基本の姿勢では回転を持たない
 
@@ -332,7 +361,7 @@ T ポーズですべての骨の回転を 0 にそろえています。そのた
 
 ### 素体のプリント
 
-- 表情シートから地の灰色を抜き、線の濃さを透明度に変える。舌と涙は色のまま残す
+- 表情シートから地の灰色を抜き、線の濃さを透明度に変える。舌と涙は色のまま残し、白目とハイライトは白で塗る
 - 16 マスを、鼻の位置でそろえて切り出す。表情を替えても、鼻が動かない
 - 頭の表面へ正面から線を当て、8 mm 浮かせた 0.594 m 四方の板に貼る
 - 絵の位置をずらして切り替える。替える前に、まばたきを 0.1 秒はさみ、口の面は 1 秒あたり 18 の速さで目標へ近づける。口が「ω」でない表情では、目だけを閉じる
@@ -397,7 +426,7 @@ T ポーズですべての骨の回転を 0 にそろえています。そのた
 - 動き 7 つと、ソケットがあること
 - 頭 4 つが幅 1.10、高さ 1.12、奥行 0.88 m、150,000 バイト以内(長い耳と垂れた耳が入るように、Cyberkemono の頭だけ上限を上げた)
 
-検査は `npm run cyber` で、作り直しと一緒に動きます。上のほかに、装備の三角形(5,000 以内)と、体と頭の合計(30,000 以内。今は最大 29,842)を調べます。動き 7 つでは、体と尻尾が床より 10 mm 以上、下へ出ないことも確かめます。見本との輪郭の差は、数値と画像で出します。
+検査は `npm run cyber` で、作り直しと一緒に動きます。上のほかに、装備の三角形(5,000 以内)と、体と頭の合計(30,000 以内。今は最大 29,944)を調べます。動き 7 つでは、体と尻尾が床より 10 mm 以上、下へ出ないことも確かめます。見本との輪郭の差は、数値と画像で出します。
 
 ### わかっている弱点
 
@@ -431,7 +460,7 @@ T ポーズですべての骨の回転を 0 にそろえています。そのた
 ## 次に見てほしいところ
 
 1. キツネの頬の毛とイヌの耳は、ヘッドセットを付けると形が変わります。この見え方でよいですか。
-2. 次は、残りの 4 体と、部品としての登録のどちらを先に進めるのがよいですか。
+2. 16 の配色のうち、色を直したいものはありますか。特に、黒い体の素顔(線の縁だけを明るくした)の見え方を見てください。
 
 ## 全部の値は、スクリプトにある
 
@@ -942,8 +971,12 @@ def headset_fit(o):
             k.co = V((side * mix(abs(x), min(abs(x), wall), near), y, z))
 
 
+EAR_EDGE = .35  # 色の境目。0 で開口の線、1 で耳の外の輪郭
+
+
 def ear_inner(o):
-    """耳の内側を、腹と同じ材質(mat_primary)に分ける。開口の線に沿って面を切り、境目をまっすぐにする。"""
+    """耳の内側を、腹と同じ材質(mat_primary)に分ける。縁の上の線に沿って面を切り、境目をまっすぐにする。
+    線を耳の中の壁に置くと、壁が線とほぼ平行なので、境目がぎざつく。"""
     o.data.materials.append(mat("belly"))
     bm = bmesh.new()
     bm.from_mesh(o.data)
@@ -952,11 +985,11 @@ def ear_inner(o):
         a = V((-n.y * s, n.x * s, 0)).normalized()
         b = n.cross(a)
         loop = []
-        for q in curve([V((x * PX, 0, high(y))) for x, y in EAR_IN], 2, True):
+        for q in curve([V((mix(x, u, EAR_EDGE) * PX, 0, high(mix(y, v, EAR_EDGE)))) for (x, y), (u, v) in zip(EAR_IN, EAR_OUT)], 2, True):
             q = V((q.x * s, EAR_Y + (EAR_N.x * (q.x - .225) + EAR_N.z * (q.z - 1.53)) / -EAR_N.y, q.z))
             loop.append(q)
         c = sum(loop, V()) / len(loop)
-        flat = [V(((q - c).dot(a), (q - c).dot(b))) * .97 for q in loop]
+        flat = [V(((q - c).dot(a), (q - c).dot(b))) for q in loop]
         see = lambda f: f.normal.dot(n) > .02 and -.150 < (f.calc_center_median() - c).dot(n) < .012
         near = lambda f: V(((f.calc_center_median() - c).dot(a), (f.calc_center_median() - c).dot(b)))
         for u, v in zip(flat, flat[1:] + flat[:1]):  # 線の近くの面だけを切る
@@ -966,15 +999,31 @@ def ear_inner(o):
             geom = list({e for f in faces for e in f.edges}) + faces + list({w for f in faces for w in f.verts})
             if faces:
                 bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=c + a * u.x + b * u.y, plane_no=(a * d.y - b * d.x).normalized())
+        def opening(f):
+            p, inside = near(f), False
+            for u, v in zip(flat, flat[1:] + flat[:1]):
+                if (u.y > p.y) != (v.y > p.y) and p.x < (v.x - u.x) * (p.y - u.y) / (v.y - u.y) + u.x:
+                    inside = not inside
+            return inside
+
+        # 頭の丸みとの境目も、線の上で切る
+        cross = []
+        for e in {e for f in bm.faces if f.normal.dot(n) > 0 and (f.calc_center_median() - c).dot(n) < .08 and opening(f) for e in f.edges}:
+            p, q = (skull_in(v.co) - 1.03 for v in e.verts)
+            if p * q < 0 and .02 < p / (p - q) < .98:
+                cross.append((e, e.verts[0], p / (p - q)))
+        cut = [bmesh.utils.edge_split(e, v, t)[1] for e, v, t in cross]
+        bmesh.ops.connect_verts(bm, verts=cut)
         bm.normal_update()
-        for f in bm.faces:
-            if see(f) and skull_in(f.calc_center_median()) > 1.008:  # 頭の丸みは、体の色のまま
-                p, inside = near(f), False
-                for u, v in zip(flat, flat[1:] + flat[:1]):
-                    if (u.y > p.y) != (v.y > p.y) and p.x < (v.x - u.x) * (p.y - u.y) / (v.y - u.y) + u.x:
-                        inside = not inside
-                if inside:
-                    f.material_index = 1
+        within = lambda f: f.normal.dot(n) > -.1 and opening(f) and skull_in(f.calc_center_median()) > 1.03  # 耳の裏と、頭の丸みは、体の色のまま
+
+        todo = [f for f in bm.faces if see(f) and within(f)]
+        for f in todo:
+            f.material_index = 1
+        while todo:  # 影になる壁は、つながりをたどって塗る。縁の線で止まるので、耳の裏へは回らない
+            for f in {g for e in todo.pop().edges for g in e.link_faces if g.material_index == 0 and within(g)}:
+                f.material_index = 1
+                todo.append(f)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
     bm.to_mesh(o.data)
     bm.free()
@@ -1824,6 +1873,105 @@ ANIMALS = {
 }
 ```
 
+### 配色の表
+
+`demo/cyber/palette.js`
+
+```js
+// 配色。GLB は白い素体の 1 組だけを使い、色は実行時に替える。
+// 動物ごとに 4 つの配色を持ち、1 つの配色は下の TOKENS の名前だけで書く。残りの材質の色は、ここから計算する。
+import * as THREE from 'three';
+
+/** 配色に書く名前と、色を塗る材質。skin と primary は、in-pals の colors と同じ名前 */
+export const TOKENS = {
+  skin: { label: '体', material: 'mat_skin' },
+  primary: { label: '腹と耳の内側', material: 'mat_primary' },
+  nose: { label: '鼻', material: 'mat_nose' }, // 立体の鼻を持つ頭だけ
+  outfit: { label: '装備の外板', material: 'mat_outfit_primary' },
+  trim: { label: '装備の縁', material: 'mat_outfit_accent' },
+  glow: { label: '光', material: 'mat_emissive' },
+  signal: { label: '差し色の光', material: 'mat_emissive_amber' },
+};
+export const VARIANTS = [['vinyl', 'ソフビ'], ['natural', '動物の色'], ['stealth', '黒'], ['pastel', 'パステル']];
+
+/** GLB に入っている色。計算で決める色は、[元の名前, 元の配色での色] で書き、元の色との差を保つ */
+export const MATERIALS = {
+  mat_skin: '#f3f2f1', mat_primary: '#e0dfde', mat_nose: '#1c1b1c',
+  mat_outfit_primary: '#dfe2e6', mat_outfit_accent: '#4c5058',
+  mat_outfit_ash: ['trim', '#74777c'], mat_outfit_slate: ['trim', '#7b838f'], mat_outfit_steel: ['trim', '#b3b9c1'],
+  mat_emissive: '#58d3e2', mat_emissive_amber: '#ffb84a',
+  mat_emissive_edge: ['glow', '#8ff1f8'], mat_emissive_tube: ['glow', '#4fb9c9'], mat_emissive_holo: ['glow', '#7feaf5'],
+};
+const SPILL = '#38d3e6'; // 頬、首、手へ落ちる光
+/** 配色で変えない材質。画面の地の色と、顔の絵 */
+export const FIXED = ['mat_visor_screen', 'mat_face_decal'];
+export const SLOTS = Object.keys(MATERIALS);
+
+const BASE = Object.fromEntries(Object.entries(TOKENS).map(([name, { material }]) => [name, MATERIALS[material]]));
+const PALETTES = {
+  cat: {
+    vinyl: {},
+    natural: { skin: '#e59a54', primary: '#faf3e8', glow: '#4ce8b8', signal: '#ff7a45' },
+    stealth: { skin: '#2b2e36', primary: '#4a4f5c', outfit: '#23262e', glow: '#00f0ff', signal: '#ff3366' },
+    pastel: { skin: '#c8c2e8', primary: '#f4f2fa', outfit: '#ffffff', glow: '#ff6bb5', signal: '#7ce8ff' },
+  },
+  fox: {
+    vinyl: { skin: '#f2f4f7', primary: '#dce3ec', nose: '#3a404a' },
+    natural: { skin: '#df6e32', primary: '#f7f1e8', nose: '#262120', outfit: '#2d323b', glow: '#ffb84a' },
+    stealth: { skin: '#25272e', primary: '#c8cdd6', nose: '#15161a', outfit: '#1f2229', glow: '#ff3b5c' },
+    pastel: { skin: '#f6c89f', primary: '#fff9f2', nose: '#5c4338', outfit: '#f2f4f8', glow: '#7af0c4' },
+  },
+  dog: {
+    vinyl: { primary: '#d9dde3', nose: '#2e323b', glow: '#4ca6ff' },
+    natural: { skin: '#d9b382', primary: '#faf5ed', nose: '#362925', glow: '#52e896' },
+    stealth: { skin: '#2e2b29', primary: '#b87a4b', nose: '#171514', outfit: '#262930', glow: '#ffa62b' },
+    pastel: { skin: '#a8c6e8', primary: '#f2f7fc', nose: '#38485c', outfit: '#ffffff', glow: '#ffe047' },
+  },
+  rabbit: {
+    vinyl: { skin: '#f5f4f7', primary: '#f2c6d2', outfit: '#eaecef', glow: '#ff6b9d', signal: '#58d3e2' },
+    natural: { skin: '#b89b82', primary: '#f5efea', glow: '#ffe066', signal: '#ff884d' },
+    stealth: { skin: '#282630', primary: '#5e546e', outfit: '#201e26', glow: '#b967ff', signal: '#00f0ff' },
+    pastel: { skin: '#b8efe0', primary: '#f2fcf9', outfit: '#ffffff', glow: '#4ce8ff', signal: '#ff7eb6' },
+  },
+};
+export const ANIMALS = Object.keys(PALETTES);
+/** 配色 1 つを、すべての名前がそろった形で返す。書いていない名前は、白い素体の色になる */
+export const paletteOf = (animal, variant) => {
+  if (!PALETTES[animal]?.[variant]) throw new Error(`配色がない: ${animal} ${variant}`);
+  return { ...BASE, ...PALETTES[animal][variant] };
+};
+
+const hsl = (color) => new THREE.Color(color).getHSL({}, THREE.SRGBColorSpace);
+/** 元の配色での from と to の色の差を、別の色にも当てる */
+function follow(color, from, to) {
+  const [a, b, c] = [hsl(from), hsl(to), hsl(color)], clamp = THREE.MathUtils.clamp;
+  const s = c.s < 0.02 ? 0 : clamp(c.s + b.s - a.s, 0, 1); // 色味の無い色には、色味を足さない
+  return new THREE.Color().setHSL((c.h + b.h - a.h + 1) % 1, s, clamp(c.l + b.l - a.l, 0, 1), THREE.SRGBColorSpace);
+}
+/** 明るさの比(WCAG)。1 から 21 */
+export function contrast(a, b) {
+  const [x, y] = [a, b].map((c) => { const { r, g, b: blue } = new THREE.Color(c); return 0.2126 * r + 0.7152 * g + 0.0722 * blue + 0.05; });
+  return Math.max(x, y) / Math.min(x, y);
+}
+
+/** 配色から、すべての材質の色と、目、照り返し、顔の線の色を決める */
+export function resolve(palette) {
+  const colors = {};
+  for (const [name, rule] of Object.entries(MATERIALS)) {
+    if (Array.isArray(rule)) colors[name] = follow(palette[rule[0]], BASE[rule[0]], rule[1]);
+    else colors[name] = new THREE.Color(palette[Object.keys(TOKENS).find((t) => TOKENS[t].material === name)]);
+  }
+  const eye = colors.mat_emissive.clone().multiplyScalar(1.13);
+  return {
+    colors, eye, core: new THREE.Color(...eye.toArray().map((v) => Math.min(0.98, v + 0.35))),
+    spill: follow(palette.glow, BASE.glow, SPILL),
+    // 顔の線は、体の色との明るさの比が大きいほうを選ぶ
+    ink: contrast('#000000', palette.skin) >= contrast(LIGHT_INK, palette.skin) ? '#000000' : LIGHT_INK,
+  };
+}
+export const LIGHT_INK = '#eef0f4';
+```
+
 ### バイザーの表情 16 種の点の表
 
 `demo/cyber/visor-faces.js`
@@ -2027,6 +2175,7 @@ export const FACES = Object.keys(TRAITS);
 
 const HEAD = /* glsl */ `
 uniform sampler2D uDots;
+uniform vec3 uEye, uCore; // 点の色と、中心の明るい色
 vec3 visorEyes(vec2 uv) {
   const float STEP = .014; // 点の間隔(m)
   vec2 m = vec2((uv.x - .5) * .92, (1. - uv.y) * .35 + 1.0325 - 1.207) / STEP + vec2(32., 8.5);
@@ -2043,9 +2192,8 @@ vec3 visorEyes(vec2 uv) {
   float edge = smoothstep(.46, .42, abs(uv.x - .5) * .92);
   float r = mix(.16, .47, smoothstep(0., .7, lit)), len = length(d);
   float disc = smoothstep(r + w, r - w, len);
-  vec3 cyan = vec3(.13, .74, .86), core = vec3(.46, .95, .98);
-  vec3 dot_ = mix(cyan, core, smoothstep(.42, .0, len) * lit) * (lit * 1.08 + .012);
-  return (dot_ * disc + cyan * halo * .035) * edge;
+  vec3 dot_ = mix(uEye, uCore, smoothstep(.42, .0, len) * lit) * (lit * 1.08 + .012);
+  return (dot_ * disc + uEye * halo * .035) * edge;
 }`;
 
 /** 行き過ぎてから戻るばね */
@@ -2093,6 +2241,8 @@ export class VisorEyes {
     this.bytes = new Uint8Array(COLS * ROWS);
     this.texture = new THREE.DataTexture(this.bytes, COLS, ROWS, THREE.RedFormat);
     this.texture.unpackAlignment = 1;
+    this.eye = { value: new THREE.Color(0.13, 0.74, 0.86) };
+    this.core = { value: new THREE.Color(0.46, 0.95, 0.98) };
     root.traverse((o) => {
       if (o.material?.name !== 'mat_visor_screen') return;
       const m = (o.material = o.material.clone());
@@ -2100,7 +2250,7 @@ export class VisorEyes {
       m.emissive.set(0);
       m.defines = { ...m.defines, USE_UV: '' };
       m.onBeforeCompile = (s) => {
-        s.uniforms.uDots = { value: this.texture };
+        Object.assign(s.uniforms, { uDots: { value: this.texture }, uEye: this.eye, uCore: this.core });
         s.fragmentShader = s.fragmentShader.replace('#include <common>', `#include <common>\n${HEAD}`).replace('#include <emissivemap_fragment>', 'totalEmissiveRadiance += visorEyes(vUv);')
           .replace('#include <aomap_fragment>', '#include <aomap_fragment>\nreflectedLight.directSpecular *= .06; reflectedLight.indirectSpecular *= .5;'); // 照明の映り込みが目より目立たないようにする
       };
@@ -2192,6 +2342,7 @@ export class VisorEyes {
 ```js
 // 素体に貼る顔のプリント。4x4 の画像をずらして 16 の表情を切り替える。変わる前に、まばたきを 1 コマ挟む。
 // 口が「ω」でない表情では、頭と板の「mouth_flat」を 1 にして、立体の口の段差を平らにする。
+import * as THREE from 'three';
 import { FACES } from './visor-eyes.js';
 
 const OMEGA = ['idle', 'blink', 'happy', 'wink']; // 立体の口の段差に重なる表情
@@ -2207,12 +2358,22 @@ export class PrintFace {
     m.map.anisotropy = 8;
     // まばたきでは、目だけを「まばたき」のマスから読む。鼻と口は、いまの表情のまま残す
     this.lid = { value: [0, 0] };
+    // 絵の線は、縁が暗い紺、内側が黒。暗い体では、縁だけを明るい色(ink)に替える。舌などの色は残す
+    this.ink = { value: new THREE.Color(0, 0, 0) };
+    // 立体の鼻がある頭では、裏に隠れる鼻の絵を、立体の鼻と同じ色にする。はみ出しても、二重に見えない
+    this.nose = { value: new THREE.Vector4(0, 0, 0, 0) };
+    head.traverse((o) => { if (o.material?.name === 'mat_nose') this.solid = true; });
     m.onBeforeCompile = (shader) => {
-      shader.uniforms.lid = this.lid;
-      shader.fragmentShader = `uniform vec2 lid;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `
+      Object.assign(shader.uniforms, { lid: this.lid, ink: this.ink, nose: this.nose });
+      shader.fragmentShader = `uniform vec2 lid;\nuniform vec3 ink;\nuniform vec4 nose;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `
         vec2 cell = fract(vMapUv * 4.0) * 512.0;
         bool mouth = cell.y > 280.0 || (cell.y > 228.0 && abs(cell.x - 256.0) < 44.0);
-        diffuseColor *= textureGrad(map, vMapUv + (mouth ? vec2(0.0) : lid), dFdx(vMapUv), dFdy(vMapUv));`);
+        vec4 print = textureGrad(map, vMapUv + (mouth ? vec2(0.0) : lid), dFdx(vMapUv), dFdy(vMapUv));
+        vec3 seen = pow(print.rgb, vec3(1.0 / 2.2));
+        float edge = smoothstep(0.15, 0.85, (seen.b - max(seen.r, seen.g)) / 0.13); // 紺の所が、線の縁
+        print.rgb = mix(print.rgb, print.rrr, edge) + ink * edge;
+        if (cell.y > 236.0 && cell.y < 292.0 && abs(cell.x - 256.0) < 46.0) print.rgb = mix(print.rgb, nose.rgb, nose.a);
+        diffuseColor *= print;`);
     };
     this.on = false; // プリントが見えている間だけ、口を平らにする
     this.flat = 0;
@@ -2220,6 +2381,12 @@ export class PrintFace {
     this.hold = 0;
     this.next = 2;
     this.show('idle');
+  }
+
+  /** 線の縁の色と、鼻の色(THREE.Color)を替える */
+  setInk(ink, nose) {
+    this.ink.value.set(ink);
+    this.nose.value.set(nose.r, nose.g, nose.b, this.solid ? 1 : 0);
   }
 
   show(name) {
@@ -2373,9 +2540,10 @@ const e2 = new THREE.Euler(0, 0, 0, 'YXZ');
 
 ```js
 // 描画の回数を減らすために、1 つの部品の中の面を、読み込んだあとで 1 つにまとめる。
-// 色、粗さ、金属、発光は頂点に持たせるので、見た目は変わらない。GLB は mat_* で分かれたままなので、名前で色を替える決まりも変わらない。
+// 頂点には、くぼみの陰、粗さ、金属、発光の強さと、材質の番号を持たせる。色は番号で配色の表(uniform)から読むので、面をまとめ直さずに替えられる。
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
+import { SLOTS } from './palette.js';
 
 const KEEP = /^mat_(visor_screen|face_decal|emissive_holo)$/; // 式で動く画面、絵、透ける面は、まとめない
 
@@ -2387,12 +2555,13 @@ const floats = (a, size) => {
 };
 const fill = (count, values) => new THREE.BufferAttribute(Float32Array.from({ length: count * values.length }, (_, i) => values[i % values.length]), values.length);
 
-/** すべての部品で同じ材質を使う。粗さと金属と発光は、頂点から読む */
-export function sharedMaterial() {
+/** すべての部品で同じ材質を使う。palette は、SLOTS の順に並べた THREE.Color */
+export function sharedMaterial(palette) {
   const m = new THREE.MeshStandardMaterial({ name: 'mat_merged', vertexColors: true, roughness: 1, metalness: 1 });
   m.onBeforeCompile = (s) => {
-    s.vertexShader = `attribute vec2 finish;\nattribute vec3 glow;\nvarying vec2 vFinish;\nvarying vec3 vGlow;\n${s.vertexShader}`
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvFinish = finish;\nvGlow = glow;');
+    s.uniforms.uPalette = { value: palette };
+    s.vertexShader = `uniform vec3 uPalette[${SLOTS.length}];\nattribute vec4 finish;\nvarying vec2 vFinish;\nvarying vec3 vGlow;\n${s.vertexShader}`
+      .replace('#include <color_vertex>', '#include <color_vertex>\nvec3 slotColor = uPalette[int(finish.w + .5)];\nvColor.rgb *= slotColor;\nvFinish = finish.xy;\nvGlow = slotColor * finish.z;');
     s.fragmentShader = `varying vec2 vFinish;\nvarying vec3 vGlow;\n${s.fragmentShader}`
       .replace('#include <roughnessmap_fragment>', 'float roughnessFactor = vFinish.x;')
       .replace('#include <metalnessmap_fragment>', 'float metalnessFactor = vFinish.y;')
@@ -2400,6 +2569,9 @@ export function sharedMaterial() {
   };
   return m;
 }
+
+/** 発光の強さ。GLB の発光は、材質の色に強さを掛けた値になっている */
+export const glowOf = (m) => Math.max(...m.emissive.toArray()) * m.emissiveIntensity / Math.max(...m.color.toArray());
 
 /** root の中の面を 1 つにまとめる。節が動く部品(尻尾)は、節を骨として扱う */
 export function mergePart(root, material) {
@@ -2416,11 +2588,10 @@ export function mergePart(root, material) {
     to.setAttribute('normal', floats(from.attributes.normal, 3));
     if (own) to.applyMatrix4(own.skeleton.boneInverses[0].clone().multiply(own.bindMatrix).invert().multiply(mesh.skeleton.boneInverses[0]).multiply(mesh.bindMatrix)); // 圧縮で面ごとに違う縮尺を、そろえる
     else to.applyMatrix4(new THREE.Matrix4().multiplyMatrices(inverse, mesh.matrixWorld));
-    const color = from.attributes.color ? floats(from.attributes.color, 3) : fill(n, [1, 1, 1]), base = m.color.toArray();
-    for (let i = 0; i < color.array.length; i++) color.array[i] *= base[i % 3];
-    to.setAttribute('color', color);
-    to.setAttribute('finish', fill(n, [m.roughness, m.metalness]));
-    to.setAttribute('glow', fill(n, m.emissive.toArray().map((v) => v * m.emissiveIntensity)));
+    const slot = SLOTS.indexOf(m.name);
+    if (slot < 0) throw new Error(`palette.js に無い材質: ${m.name}`);
+    to.setAttribute('color', from.attributes.color ? floats(from.attributes.color, 3) : fill(n, [1, 1, 1]));
+    to.setAttribute('finish', fill(n, [m.roughness, m.metalness, glowOf(m), slot]));
     if (own || nodes.length > 1) {
       to.setAttribute('skinIndex', own ? new THREE.BufferAttribute(Uint16Array.from(floats(from.attributes.skinIndex, 4).array), 4) : new THREE.BufferAttribute(Uint16Array.from(fill(n, [nodes.indexOf(mesh.parent), 0, 0, 0]).array), 4));
       to.setAttribute('skinWeight', own ? floats(from.attributes.skinWeight, 4) : fill(n, [1, 0, 0, 0]));
@@ -2458,7 +2629,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js';
 import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import { mergePart, sharedMaterial } from './merge.js';
+import { glowOf, mergePart, sharedMaterial } from './merge.js';
+import { paletteOf, resolve, SLOTS } from './palette.js';
 import { PrintFace } from './print-face.js';
 import { TailMotion } from './tail-motion.js';
 import { FACES, VisorEyes } from './visor-eyes.js';
@@ -2500,7 +2672,7 @@ export async function createViewer(box, modelsUrl) {
   const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
   const load = (id) => loader.parseAsync(Uint8Array.from(atob(data[id]), (c) => c.charCodeAt(0)).buffer, '');
   const [body, head, print, ...gear] = await Promise.all(['body_cyber_cat_01', 'head_cyber_cat_01', 'face_print_cat_01', ...GEAR.map(([id]) => id)].map(load));
-  const coat = sharedMaterial();
+  const inks = SLOTS.map(() => new THREE.Color()), coat = sharedMaterial(inks);
   for (const part of [body, ...gear]) mergePart(part.scene, coat); // 60 回だった描画が 13 回になる
   const pal = body.scene;
   scene.add(pal);
@@ -2508,11 +2680,13 @@ export async function createViewer(box, modelsUrl) {
   pal.getObjectByName('socket_face').add(print.scene);
   GEAR.forEach(([, at], i) => pal.getObjectByName(at).add(gear[i].scene));
   pal.traverse((o) => { o.frustumCulled = false; if (o.material?.transparent) o.material.depthWrite = false; });
-  // 光が白い肌に落ちる、淡い水色
+  // 光が肌に落ちる、淡い照り返し
+  const spills = [];
   for (const [i, x, y, z, power] of [[1, 0.52, -0.38, 0.05, 0.05], [1, -0.52, -0.38, 0.05, 0.05], [4, 0, 0.12, 0, 0.05]]) {
     const l = new THREE.PointLight('#38d3e6', power, 0.6, 1.6);
     l.position.set(x, y, z);
     gear[i].scene.add(l);
+    spills.push(l);
   }
   // 足元の影
   const c = Object.assign(document.createElement('canvas'), { width: 128, height: 128 }), g = c.getContext('2d');
@@ -2556,9 +2730,39 @@ export async function createViewer(box, modelsUrl) {
   bones.visible = false;
   scene.add(bones);
   const lines = [], ink = new THREE.MeshBasicMaterial({ name: 'ink', color: '#2b4a63', wireframe: true, transparent: true, opacity: 0.55, polygonOffset: true, polygonOffsetFactor: -1, polygonOffsetUnits: -1 });
+  /** まとめていない面(頭、鼻、ホログラム)と、まとめた面、目、照り返し、顔の線に、同じ配色を塗る */
+  const paint = () => {
+    const { colors, eye, core, spill, ink: line } = resolve(viewer.colors);
+    SLOTS.forEach((name, i) => inks[i].copy(colors[name]));
+    for (const root of [pal, heads[kind].head]) root.traverse((o) => {
+      const m = o.material, color = colors[m?.name];
+      if (!color) return;
+      const glow = (m.userData.glow ??= glowOf(m)); // 発光の強さは、塗る前に 1 回だけ読む
+      m.color.copy(color);
+      m.emissive.copy(color).multiplyScalar(glow);
+      m.emissiveIntensity = 1;
+    });
+    eyes.eye.value.copy(eye);
+    eyes.core.value.copy(core);
+    for (const l of spills) l.color.copy(spill);
+    viewer.face.setInk(line, colors.mat_nose);
+  };
   let apart = 0, action, idle = 0, now = '';
   const viewer = {
     renderer, scene, camera, controls, pal, eyes, face: heads.cat.face, tail, gear, mixer, paused: false,
+    variant: 'vinyl', colors: paletteOf('cat', 'vinyl'),
+    /** 配色を替える。名前(vinyl、natural、stealth、pastel)か、一部の色({ skin: '#...' })を渡す */
+    setPalette(next) {
+      if (typeof next === 'string') {
+        viewer.colors = paletteOf(kind, next);
+        viewer.variant = next;
+      } else {
+        viewer.colors = { ...viewer.colors, ...next };
+        viewer.variant = null; // 手で選んだ色は、動物を替えても残す
+      }
+      paint();
+      viewer.oncolor?.(viewer.colors, viewer.variant);
+    },
     play(id) {
       now = id;
       const [, , mood, sway] = MOTIONS.find((m) => m[0] === id);
@@ -2601,6 +2805,7 @@ export async function createViewer(box, modelsUrl) {
       const unit = gear[1].scene.getObjectByName('ear_unit'); // まとめた面では、節を骨として使っている。もとの縮尺は、圧縮で 1 ではない
       if (unit) unit.scale.copy(unit.userData.size ??= unit.scale.clone()).multiplyScalar(hide ? 0 : 1);
       fitHeadset();
+      viewer.setPalette(viewer.variant ?? {});
       if (wired) viewer.wire(true);
       if (boned) viewer.bones(true);
     },
@@ -2695,6 +2900,7 @@ export async function createViewer(box, modelsUrl) {
     controls.update();
     viewer.draw();
   });
+  viewer.setPalette('vinyl');
   viewer.play('idle');
   return viewer;
 }
@@ -2708,11 +2914,15 @@ export async function createViewer(box, modelsUrl) {
 // 顔のプリントのシート(灰色の地、4x4)から地を抜き、板の顔に貼る透明の画像を作る
 //   node scripts/print-sheet.mjs assets/source/faces/print.jpg <出力.png> [1 辺の px = 2048]
 // マスは鼻の位置でそろえる。切り替えても鼻が動かない
+// 閉じた線の中(白目、ハイライト)は白で塗る。どの体の色でも、目の中に体の色が出ない
+// 線は、縁を暗い紺(EDGE)、縁より内側を黒にする。暗い体では、紺の所だけを明るい色に替える(print-face.js)
 // 鼻と口は 1.15 倍、目は 19 px 上へ。頭の鼻、口の段差、目のくぼみに重ねるための値(1 マス 512 px のとき)
 import sharp from 'sharp';
 
 const [from, to, size = '2048'] = process.argv.slice(2);
 const OUT = +size / 4;
+const EDGE = [12, 12, 46];
+const RIM = 10; // 縁の幅。目の輪郭の線と同じ太さ(1 マス 512 px のとき)
 const { data, info } = await sharp(from).removeAlpha().raw().toBuffer({ resolveWithObject: true });
 const k = info.width / 1932, SPAN = 360 * k; // 1 マスに入れる範囲
 const NOSE_X = [270, 734, 1198, 1661], NOSE_Y = [302, 772, 1245, 1720];
@@ -2745,7 +2955,41 @@ async function place(cell) {
   const k = 1.15, big = Math.round(OUT * k), up = Math.round(19 * u);
   const lower = await image(mouth).resize(big, big, { kernel: 'lanczos3' }).extract({ left: Math.round(256 * u * (k - 1)), top: Math.round(268 * u * (k - 1)), width: OUT, height: OUT }).png().toBuffer();
   const upper = await image(eyes).extract({ left: 0, top: up, width: OUT, height: OUT - up }).extend({ bottom: up, background: { r: 26, g: 26, b: 26, alpha: 0 } }).png().toBuffer();
-  return sharp(upper).composite([{ input: lower }]).png().toBuffer();
+  return finish(await sharp(upper).composite([{ input: lower }]).raw().toBuffer());
+}
+
+/** 外の地からの距離を測り、線の中を白で埋め、縁より内側の線を黒くする */
+function finish(cell) {
+  const u = OUT / 512, far = new Float32Array(OUT * OUT).fill(1e9), stack = [];
+  const visit = (i) => { if (far[i] && cell[i * 4 + 3] < 128) { far[i] = 0; stack.push(i); } };
+  for (let i = 0; i < OUT; i++) [i, (OUT - 1) * OUT + i, i * OUT, i * OUT + OUT - 1].forEach(visit);
+  while (stack.length) {
+    const p = stack.pop(), x = p % OUT;
+    if (x) visit(p - 1);
+    if (x < OUT - 1) visit(p + 1);
+    if (p >= OUT) visit(p - OUT);
+    if (p < OUT * (OUT - 1)) visit(p + OUT);
+  }
+  // 上から下へ、下から上への 2 回で、外の地までの距離(px)を求める
+  for (const way of [1, -1]) for (let n = 0; n < OUT * OUT; n++) {
+    const i = way > 0 ? n : OUT * OUT - 1 - n, x = i % OUT, y = (i / OUT) | 0;
+    for (const [a, b, d] of [[-1, 0, 1], [0, -1, 1], [-1, -1, Math.SQRT2], [1, -1, Math.SQRT2]]) {
+      const X = x + a * way, Y = y + b * way;
+      if (X >= 0 && Y >= 0 && X < OUT && Y < OUT) far[i] = Math.min(far[i], far[Y * OUT + X] + d);
+    }
+  }
+  for (let i = 0; i < OUT * OUT; i++) {
+    const o = i * 4;
+    if (far[i] <= 3 * u) {
+      if (Math.max(cell[o], cell[o + 1], cell[o + 2]) <= 40) EDGE.forEach((v, c) => { cell[o + c] = v; });
+      continue;
+    }
+    const a = cell[o + 3] / 255, rim = Math.min(1, Math.max(0, (RIM + 1 - far[i] / u) / 2));
+    const vivid = Math.max(cell[o], cell[o + 1], cell[o + 2]) > 40;
+    for (let c = 0; c < 3; c++) cell[o + c] = Math.round((vivid ? cell[o + c] : EDGE[c] * rim) * a + 255 * (1 - a));
+    cell[o + 3] = 255;
+  }
+  return sharp(cell, { raw: { width: OUT, height: OUT, channels: 4 } }).png().toBuffer();
 }
 for (let n = 0; n < 16; n++) {
   const left = Math.round(NOSE_X[n % 4] * k - SPAN / 2), top = Math.round(NOSE_Y[n >> 2] * k - SPAN * 185 / 360), w = Math.round(SPAN);

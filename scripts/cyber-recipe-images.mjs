@@ -23,6 +23,11 @@ async function save(name, parts, width, height, size, background = BACK) {
   const parts = await Promise.all(KINDS.map(async (kind, i) => ({ input: await cut(`${REPORT}/${kind}_gear.png`, 60, 0, 690, 1030), left: i * 690, top: 0 })));
   await save('animals-gear', parts, 2760, 1030, 1600);
 }
+{ // 配色 4 つ。全装備と素体
+  const S = 420, parts = [];
+  for (const [n, kind] of KINDS.entries()) for (const [i, column] of [0, 2].entries()) parts.push({ input: await cut(`${REPORT}/${kind}_palettes.png`, column * S, 0, S, S * 4), left: (n * 2 + i) * S, top: 0 });
+  await save('animals-palettes', parts, S * 8, S * 4, 1800);
+}
 { // 表情 5 種、ヘッドセットだけ、走る姿
   const { TRAITS } = await import('../demo/cyber/visor-faces.js'), names = Object.keys(TRAITS), S = 300, parts = [];
   for (const [r, kind] of KINDS.entries()) {
