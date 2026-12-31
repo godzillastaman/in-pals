@@ -54,9 +54,11 @@ if (!look) {
 
 // ---------- 検査 ----------
 
-const checked = await run('node', ['scripts/cyber-check.mjs', ...approved], { must: false });
+const [checked, tinted] = await Promise.all([run('node', ['scripts/cyber-check.mjs', ...approved], { must: false }), run('node', ['scripts/cyber-palette.mjs'], { must: false })]);
 say(checked.text.trim());
 say(`node ${['scripts/cyber-check.mjs', ...approved].join(' ')} の終了コード: ${checked.code}`);
+say(tinted.text.trim());
+say(`node scripts/cyber-palette.mjs の終了コード: ${tinted.code}`);
 
 // ---------- 撮影 ----------
 
@@ -73,13 +75,13 @@ async function shoot() {
         request.on('end', () => {
           const body = Buffer.concat(chunks);
           if (name === 'end') end(body.toString());
-          else if (/^[a-z]+_(bare|gear|around|faces|motion)$/.test(name)) writeFileSync(`${REPORT}/${name}.png`, body);
+          else if (/^[a-z]+_(bare|gear|around|faces|palettes|motion)$/.test(name)) writeFileSync(`${REPORT}/${name}.png`, body);
           response.end();
         });
       });
     },
   };
-  for (const a of kinds) for (const n of ['bare', 'gear', 'around', 'faces', 'motion']) rmSync(`${REPORT}/${a}_${n}.png`, { force: true });
+  for (const a of kinds) for (const n of ['bare', 'gear', 'around', 'faces', 'palettes', 'motion']) rmSync(`${REPORT}/${a}_${n}.png`, { force: true });
   const server = await createServer({ root: 'demo', configFile: 'demo/vite.config.ts', logLevel: 'error', plugins: [receive], server: { host: '127.0.0.1', port: 5198, strictPort: false, hmr: false } });
   await server.listen();
   const browser = spawn(BROWSER, ['--headless=new', '--disable-extensions', '--no-first-run', `--user-data-dir=${resolve('build/cyber/edge-report')}`, '--remote-debugging-port=0', `${server.resolvedUrls.local[0]}cyber.html#report?${kinds.join()}`], { stdio: 'ignore' });
@@ -152,6 +154,6 @@ for (const a of kinds) {
   say(a);
   await compare(a, `${REPORT}/${a}_bare.png`);
 }
-say(`画像: ${REPORT}/ の <名前>_compare.jpg(上が見本、下が今)と <名前>_around.png(上が全装備、下がヘッドセットだけ)、<名前>_faces.png(表情 16 種)、<名前>_motion.png(動き 7 種)`);
+say(`画像: ${REPORT}/ の <名前>_compare.jpg(上が見本、下が今)と <名前>_around.png(上が全装備、下がヘッドセットだけ)、<名前>_faces.png(表情 16 種)、<名前>_palettes.png(配色 4 つ)、<名前>_motion.png(動き 7 種)`);
 writeFileSync(`${REPORT}/report.txt`, `${log.join('\n')}\n`);
-process.exit(checked.code || (sunk.length ? 1 : 0));
+process.exit(checked.code || tinted.code || (sunk.length ? 1 : 0));

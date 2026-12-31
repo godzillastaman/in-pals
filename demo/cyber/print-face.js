@@ -1,5 +1,6 @@
 // 素体に貼る顔のプリント。4x4 の画像をずらして 16 の表情を切り替える。変わる前に、まばたきを 1 コマ挟む。
 // 口が「ω」でない表情では、頭と板の「mouth_flat」を 1 にして、立体の口の段差を平らにする。
+import * as THREE from 'three';
 import { FACES } from './visor-eyes.js';
 
 const OMEGA = ['idle', 'blink', 'happy', 'wink']; // 立体の口の段差に重なる表情
@@ -15,12 +16,22 @@ export class PrintFace {
     m.map.anisotropy = 8;
     // まばたきでは、目だけを「まばたき」のマスから読む。鼻と口は、いまの表情のまま残す
     this.lid = { value: [0, 0] };
+    // 絵の線は、縁が暗い紺、内側が黒。暗い体では、縁だけを明るい色(ink)に替える。舌などの色は残す
+    this.ink = { value: new THREE.Color(0, 0, 0) };
+    // 立体の鼻がある頭では、裏に隠れる鼻の絵を、立体の鼻と同じ色にする。はみ出しても、二重に見えない
+    this.nose = { value: new THREE.Vector4(0, 0, 0, 0) };
+    head.traverse((o) => { if (o.material?.name === 'mat_nose') this.solid = true; });
     m.onBeforeCompile = (shader) => {
-      shader.uniforms.lid = this.lid;
-      shader.fragmentShader = `uniform vec2 lid;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `
+      Object.assign(shader.uniforms, { lid: this.lid, ink: this.ink, nose: this.nose });
+      shader.fragmentShader = `uniform vec2 lid;\nuniform vec3 ink;\nuniform vec4 nose;\n${shader.fragmentShader}`.replace('#include <map_fragment>', `
         vec2 cell = fract(vMapUv * 4.0) * 512.0;
         bool mouth = cell.y > 280.0 || (cell.y > 228.0 && abs(cell.x - 256.0) < 44.0);
-        diffuseColor *= textureGrad(map, vMapUv + (mouth ? vec2(0.0) : lid), dFdx(vMapUv), dFdy(vMapUv));`);
+        vec4 print = textureGrad(map, vMapUv + (mouth ? vec2(0.0) : lid), dFdx(vMapUv), dFdy(vMapUv));
+        vec3 seen = pow(print.rgb, vec3(1.0 / 2.2));
+        float edge = smoothstep(0.15, 0.85, (seen.b - max(seen.r, seen.g)) / 0.13); // 紺の所が、線の縁
+        print.rgb = mix(print.rgb, print.rrr, edge) + ink * edge;
+        if (cell.y > 236.0 && cell.y < 292.0 && abs(cell.x - 256.0) < 46.0) print.rgb = mix(print.rgb, nose.rgb, nose.a);
+        diffuseColor *= print;`);
     };
     this.on = false; // プリントが見えている間だけ、口を平らにする
     this.flat = 0;
@@ -28,6 +39,12 @@ export class PrintFace {
     this.hold = 0;
     this.next = 2;
     this.show('idle');
+  }
+
+  /** 線の縁の色と、鼻の色(THREE.Color)を替える */
+  setInk(ink, nose) {
+    this.ink.value.set(ink);
+    this.nose.value.set(nose.r, nose.g, nose.b, this.solid ? 1 : 0);
   }
 
   show(name) {

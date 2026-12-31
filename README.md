@@ -29,9 +29,9 @@ Then open http://localhost:5199. It shows the parts in `registry/`.
 
 ## Cyberkemono: cat, fox, dog and rabbit
 
-![The four animals wearing the same gear](docs/cyberkemono/recipe/animals-gear.webp)
+![The four animals, each in four palettes](docs/cyberkemono/recipe/animals-palettes.webp)
 
-An experiment, not in the registry yet. The four share one body and one set of gear; only the heads differ. Their shape is code: `scripts/blender/cyber_cat.py` builds the body, the cat head and six pieces of gear in Blender 5.3, and `cyber_animals.py` holds the measurements of the other three heads. [recipe.md](docs/cyberkemono/recipe/recipe.md) lists every measurement and command. `npm run cyber` rebuilds everything, checks it against the spec and compares it with the reference images (Blender 5.3 and Edge required). The reference images in `assets/source/` were made with an image generation AI.
+An experiment, not in the registry yet. The four share one body and one set of gear; only the heads differ. Their shape is code: `scripts/blender/cyber_cat.py` builds the body, the cat head and six pieces of gear in Blender 5.3, and `cyber_animals.py` holds the measurements of the other three heads. [recipe.md](docs/cyberkemono/recipe/recipe.md) lists every measurement and command. Colors live in one table and change at runtime, with no extra models or textures: see [PALETTE.md](docs/cyberkemono/PALETTE.md). `npm run cyber` rebuilds everything, checks it against the spec and compares it with the reference images (Blender 5.3 and Edge required). The reference images in `assets/source/` were made with an image generation AI.
 
 ## License
 

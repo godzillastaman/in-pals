@@ -475,8 +475,12 @@ def headset_fit(o):
             k.co = V((side * mix(abs(x), min(abs(x), wall), near), y, z))
 
 
+EAR_EDGE = .35  # 色の境目。0 で開口の線、1 で耳の外の輪郭
+
+
 def ear_inner(o):
-    """耳の内側を、腹と同じ材質(mat_primary)に分ける。開口の線に沿って面を切り、境目をまっすぐにする。"""
+    """耳の内側を、腹と同じ材質(mat_primary)に分ける。縁の上の線に沿って面を切り、境目をまっすぐにする。
+    線を耳の中の壁に置くと、壁が線とほぼ平行なので、境目がぎざつく。"""
     o.data.materials.append(mat("belly"))
     bm = bmesh.new()
     bm.from_mesh(o.data)
@@ -485,11 +489,11 @@ def ear_inner(o):
         a = V((-n.y * s, n.x * s, 0)).normalized()
         b = n.cross(a)
         loop = []
-        for q in curve([V((x * PX, 0, high(y))) for x, y in EAR_IN], 2, True):
+        for q in curve([V((mix(x, u, EAR_EDGE) * PX, 0, high(mix(y, v, EAR_EDGE)))) for (x, y), (u, v) in zip(EAR_IN, EAR_OUT)], 2, True):
             q = V((q.x * s, EAR_Y + (EAR_N.x * (q.x - .225) + EAR_N.z * (q.z - 1.53)) / -EAR_N.y, q.z))
             loop.append(q)
         c = sum(loop, V()) / len(loop)
-        flat = [V(((q - c).dot(a), (q - c).dot(b))) * .97 for q in loop]
+        flat = [V(((q - c).dot(a), (q - c).dot(b))) for q in loop]
         see = lambda f: f.normal.dot(n) > .02 and -.150 < (f.calc_center_median() - c).dot(n) < .012
         near = lambda f: V(((f.calc_center_median() - c).dot(a), (f.calc_center_median() - c).dot(b)))
         for u, v in zip(flat, flat[1:] + flat[:1]):  # 線の近くの面だけを切る
@@ -499,15 +503,31 @@ def ear_inner(o):
             geom = list({e for f in faces for e in f.edges}) + faces + list({w for f in faces for w in f.verts})
             if faces:
                 bmesh.ops.bisect_plane(bm, geom=geom, dist=1e-5, plane_co=c + a * u.x + b * u.y, plane_no=(a * d.y - b * d.x).normalized())
+        def opening(f):
+            p, inside = near(f), False
+            for u, v in zip(flat, flat[1:] + flat[:1]):
+                if (u.y > p.y) != (v.y > p.y) and p.x < (v.x - u.x) * (p.y - u.y) / (v.y - u.y) + u.x:
+                    inside = not inside
+            return inside
+
+        # 頭の丸みとの境目も、線の上で切る
+        cross = []
+        for e in {e for f in bm.faces if f.normal.dot(n) > 0 and (f.calc_center_median() - c).dot(n) < .08 and opening(f) for e in f.edges}:
+            p, q = (skull_in(v.co) - 1.03 for v in e.verts)
+            if p * q < 0 and .02 < p / (p - q) < .98:
+                cross.append((e, e.verts[0], p / (p - q)))
+        cut = [bmesh.utils.edge_split(e, v, t)[1] for e, v, t in cross]
+        bmesh.ops.connect_verts(bm, verts=cut)
         bm.normal_update()
-        for f in bm.faces:
-            if see(f) and skull_in(f.calc_center_median()) > 1.008:  # 頭の丸みは、体の色のまま
-                p, inside = near(f), False
-                for u, v in zip(flat, flat[1:] + flat[:1]):
-                    if (u.y > p.y) != (v.y > p.y) and p.x < (v.x - u.x) * (p.y - u.y) / (v.y - u.y) + u.x:
-                        inside = not inside
-                if inside:
-                    f.material_index = 1
+        within = lambda f: f.normal.dot(n) > -.1 and opening(f) and skull_in(f.calc_center_median()) > 1.03  # 耳の裏と、頭の丸みは、体の色のまま
+
+        todo = [f for f in bm.faces if see(f) and within(f)]
+        for f in todo:
+            f.material_index = 1
+        while todo:  # 影になる壁は、つながりをたどって塗る。縁の線で止まるので、耳の裏へは回らない
+            for f in {g for e in todo.pop().edges for g in e.link_faces if g.material_index == 0 and within(g)}:
+                f.material_index = 1
+                todo.append(f)
     bmesh.ops.triangulate(bm, faces=[f for f in bm.faces if len(f.verts) > 3])
     bm.to_mesh(o.data)
     bm.free()
