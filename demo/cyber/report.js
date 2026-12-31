@@ -1,5 +1,6 @@
 // 検査用の画像を描き、scripts/cyber.mjs へ送る。cyber.html#report?cat,dog で動く
 import * as THREE from 'three';
+import { clipping, drawWorst } from './clip.js';
 import { GEAR_SETS } from './gear-sets.js';
 import { ANIMALS, VARIANTS } from './palette.js';
 import { FACES } from './visor-eyes.js';
@@ -123,6 +124,15 @@ async function gearSet(v, set, settle, low) {
   await motions(v, set, low, `${set} `);
   v.play('');
   v.mixer.setTime(0);
+}
+
+/** 装備の組 1 つと、頭の並びで、めり込みを測る。cyber.html#clip?seraph&cat,dog で動く */
+export async function clip(v, set, kinds) {
+  v.renderer.setAnimationLoop(null);
+  v.renderer.setPixelRatio(1);
+  const { rows, worst } = await clipping(v, [set], kinds, CLIPS);
+  await drawWorst(v, worst, set, canvas, send);
+  return rows;
 }
 
 export async function report(v, jobs) {

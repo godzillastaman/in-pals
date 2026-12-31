@@ -53,6 +53,12 @@
     const said = await report(v, location.hash.slice(8).split(',')).then((low) => ({ low }), (e) => ({ error: String(e) }));
     await fetch('/report/end', { method: 'POST', body: JSON.stringify(said) });
   }
+  // #clip?seraph&cat,dog は、めり込みを測って送る
+  if (location.hash.startsWith('#clip?')) {
+    const { clip } = await import('./cyber/report.js'), [set, kinds] = location.hash.slice(6).split('&');
+    const said = await clip(v, set, kinds.split(',')).then((rows) => ({ rows }), (e) => ({ error: String(e) }));
+    await fetch(`/report/end_${set}`, { method: 'POST', body: JSON.stringify(said) });
+  }
   // #sheet は三面図と同じ構図で止める
   if (/^#(sheet|bare)/.test(location.hash)) {
     if (/^#bare/.test(location.hash)) v.gear.forEach((_, i) => v.show(i, false));

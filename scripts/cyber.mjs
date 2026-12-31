@@ -3,6 +3,7 @@
 //   npm run cyber -- dog fox      選んだ頭だけ。cat を選ぶと、体と装備も作り直す
 //   npm run cyber -- seraph       装備の組 1 つ。ネコに付けて見本と比べ、12 体にも付けて見る
 //   npm run cyber -- --look dog   作り直さず、今ある GLB を検査して撮影する
+//   npm run cyber -- --clip-record   めり込みの記録(docs/cyberkemono/clip.json)を、今の値に書き直す
 // Blender と Edge の場所は、環境変数 BLENDER と BROWSER で替えられる
 import { spawn } from 'node:child_process';
 import { mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
@@ -11,13 +12,15 @@ import sharp from 'sharp';
 import { createServer } from 'vite';
 import { GEAR_SETS } from '../demo/cyber/gear-sets.js';
 import { ANIMALS } from '../demo/cyber/palette.js';
+import { judge, lines, readRecord, writeRecord } from './cyber-clip.mjs';
 
 const BLENDER = process.env.BLENDER ?? 'C:/Program Files/Blender Foundation/Blender 5.3/blender.exe';
 const BROWSER = process.env.BROWSER ?? 'C:/Program Files (x86)/Microsoft/Edge/Application/msedge.exe';
 const AT_ONCE = 3; // Blender を同時に動かす数。1 本で約 1 GB を使う
+const PAGES = 4; // ブラウザを同時に開く数
 const GLB = 'build/cyber/glb', OUT = 'demo/public/drafts/cyber', REPORT = 'build/cyber/report';
 const args = process.argv.slice(2), look = args.includes('--look'), approved = args.filter((a) => a === '--spec-approved');
-const given = args.filter((a) => a !== '--look' && a !== '--spec-approved');
+const given = args.filter((a) => !['--look', '--spec-approved', '--clip-record'].includes(a));
 const SETS = Object.keys(GEAR_SETS).filter((s) => s !== 'neo'), ALL = [...ANIMALS, ...SETS];
 const wrong = given.filter((a) => !ALL.includes(a));
 if (wrong.length) throw new Error(`知らない名前: ${wrong.join()}。使えるのは ${ALL.join('、')}`);
@@ -67,10 +70,9 @@ say(`node scripts/cyber-palette.mjs の終了コード: ${tinted.code}`);
 
 // ---------- 撮影 ----------
 
-/** ページが描き終えた画像を受け取る。時間で待たないので、読み込みの途中は撮れない */
-async function shoot() {
-  let end;
-  const ended = new Promise((done) => { end = done; });
+/** ページを順に開き、描き終えた画像と結果を受け取る。時間で待たないので、読み込みの途中は撮れない。pages は [送り終えの名前, ページの #, 制限の秒] */
+async function visit(pages) {
+  const ends = new Map();
   const receive = {
     name: 'report',
     configureServer(server) {
@@ -79,28 +81,35 @@ async function shoot() {
         request.on('data', (d) => chunks.push(d));
         request.on('end', () => {
           const body = Buffer.concat(chunks);
-          if (name === 'end') end(body.toString());
-          else if (/^[a-z]+_(bare|gear|around|faces|palettes|motion|animals)$/.test(name)) writeFileSync(`${REPORT}/${name}.png`, body);
+          if (ends.has(name)) ends.get(name)(body.toString());
+          else if (/^[a-z]+_(bare|gear|around|faces|palettes|motion|animals|clip)$/.test(name)) writeFileSync(`${REPORT}/${name}.png`, body);
           response.end();
         });
       });
     },
   };
-  for (const a of jobs) for (const n of ['bare', 'gear', 'around', 'faces', 'palettes', 'motion', 'animals']) rmSync(`${REPORT}/${a}_${n}.png`, { force: true });
   const server = await createServer({ root: 'demo', configFile: 'demo/vite.config.ts', logLevel: 'error', plugins: [receive], server: { host: '127.0.0.1', port: 5198, strictPort: false, hmr: false } });
   await server.listen();
-  const browser = spawn(BROWSER, ['--headless=new', '--disable-extensions', '--no-first-run', `--user-data-dir=${resolve('build/cyber/edge-report')}`, '--remote-debugging-port=0', `${server.resolvedUrls.local[0]}cyber.html#report?${jobs.join()}`], { stdio: 'ignore' });
-  const failed = new Promise((_, fail) => {
-    browser.on('error', fail);
-    const limit = 60 + 30 * jobs.length;
-    setTimeout(() => fail(new Error(`${limit} 秒たっても、撮影が終わらない`)), limit * 1000).unref();
-  });
+  const open = async ([name, hash, limit]) => {
+    const ended = new Promise((done) => { ends.set(name, done); });
+    const browser = spawn(BROWSER, ['--headless=new', '--disable-extensions', '--no-first-run', `--user-data-dir=${resolve(`build/cyber/edge-${name}`)}`, '--remote-debugging-port=0', `${server.resolvedUrls.local[0]}cyber.html#${hash}`], { stdio: 'ignore' });
+    const failed = new Promise((_, fail) => {
+      browser.on('error', fail);
+      setTimeout(() => fail(new Error(`${limit} 秒たっても、${name} が終わらない`)), limit * 1000).unref();
+    });
+    try {
+      const said = JSON.parse(await Promise.race([ended, failed]));
+      if (said.error) throw new Error(`${name} が失敗した: ${said.error}`);
+      return said;
+    } finally {
+      browser.kill();
+    }
+  };
   try {
-    const said = JSON.parse(await Promise.race([ended, failed]));
-    if (said.error) throw new Error(`撮影できない: ${said.error}`);
-    return said.low;
+    const queue = pages.map((page, i) => [page, i]), said = [];
+    await Promise.all(Array.from({ length: PAGES }, async () => { for (let q; (q = queue.shift());) said[q[1]] = await open(q[0]); }));
+    return said;
   } finally {
-    browser.kill();
     await server.close();
   }
 }
@@ -157,12 +166,22 @@ async function beside(set) {
   await sharp({ create: { width: 2000, height: 1926, channels: 3, background: '#222' } }).composite(parts).jpeg({ quality: 90 }).toFile(`${REPORT}/${set}_compare.jpg`);
 }
 
-const low = await shoot();
+for (const a of jobs) for (const n of ['bare', 'gear', 'around', 'faces', 'palettes', 'motion', 'animals']) rmSync(`${REPORT}/${a}_${n}.png`, { force: true });
+// めり込みは、頭を直したら全部の組と、体か装備を直したら全部の頭と測る
+const clipSets = kinds.length ? Object.keys(GEAR_SETS) : sets, clipKinds = sets.length || kinds.includes('cat') ? ANIMALS : kinds;
+for (const s of clipSets) rmSync(`${REPORT}/${s}_clip.png`, { force: true });
+const [{ low }, ...clipped] = await visit([['end', `report?${jobs.join()}`, 90 + 40 * jobs.length], ...clipSets.map((s) => [`end_${s}`, `clip?${s}&${clipKinds.join()}`, 300])]);
 await Promise.all(sets.map(beside));
 say('動きごとの、いちばん低い点(mm。0 が床)');
 for (const [clip, parts] of Object.entries(low)) say(`  ${clip}: ${Object.entries(parts).map(([name, y]) => `${name} ${(y * 1000).toFixed(0)}`).join('、')}`);
 const sunk = Object.entries(low).filter(([, parts]) => Object.values(parts).some((y) => y < -0.01)).map(([clip]) => clip);
 if (sunk.length) say(`NG 床より 10 mm 以上、下へ出る動き: ${sunk.join('、')}`);
+const rows = clipped.flatMap((said) => said.rows);
+writeFileSync(`${REPORT}/clip.json`, JSON.stringify(rows));
+if (args.includes('--clip-record')) say(`めり込みの記録を書き直した: ${writeRecord(rows, readRecord())} 件`);
+const clip = judge(rows, readRecord());
+lines(rows, clip).forEach(say);
+say(`最も深い場面の画像: ${REPORT}/ の <組>_clip.png(赤い点が、動いて入った所)`);
 if (kinds.length) say('輪郭の差(頭。467 px = 1 m)');
 for (const a of kinds) {
   say(a);
@@ -171,4 +190,4 @@ for (const a of kinds) {
 if (sets.length) say(`装備の画像: ${REPORT}/ の <組>_compare.jpg(上が見本、下が今)と <組>_around.png(5 つの角度)、<組>_animals.png(12 体)、<組>_palettes.png、<組>_motion.png`);
 if (kinds.length) say(`画像: ${REPORT}/ の <名前>_compare.jpg(上が見本、下が今)と <名前>_around.png(上が全装備、下がヘッドセットだけ)、<名前>_faces.png(表情 16 種)、<名前>_palettes.png(配色 4 つ)、<名前>_motion.png(動き 7 種)`);
 writeFileSync(`${REPORT}/report.txt`, `${log.join('\n')}\n`);
-process.exit(checked.code || tinted.code || (sunk.length ? 1 : 0));
+process.exit(checked.code || tinted.code || (sunk.length || clip.bad.length ? 1 : 0));
