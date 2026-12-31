@@ -1,6 +1,7 @@
 // 尻尾の動き。関節ごとにばねを持ち、先の節ほど柔らかく、遅れてついてくる。
 // 自分で揺れる動きと、体が動いたときの遅れを足す。関節は tail_01〜tail_04。
 // 標準と長さの違う尻尾は、tail_04 の extras に、先端の位置(tip)と、節の中心を床から上に保つ高さ(floor)を持つ。
+// 始めから上へ巻いている尻尾は、持ち上げると頭に当たるので、持ち上げる量の倍率(lift。負なら外へ開く)と、頭の側へ曲げてよい角度(bend)も持つ。
 import * as THREE from 'three';
 
 const LIMIT = 0.62;
@@ -25,7 +26,9 @@ export class TailMotion {
       const node = root.getObjectByName(`tail_0${i}`);
       return { node, rest: node.quaternion.clone(), yaw: 0, pitch: 0, vy: 0, vp: 0 };
     });
-    const { tip, floor } = this.joints[3].node.userData;
+    const { tip, floor, lift, bend } = this.joints[3].node.userData;
+    this.lift = lift ?? 1;
+    this.bend = bend ?? LIMIT;
     this.tip = tip ? new THREE.Vector3(...tip) : TIP;
     this.floor = floor ?? FLOOR;
     this.sway = [...SWAYS.calm];
@@ -66,13 +69,13 @@ export class TailMotion {
       const k = 74 - 40 * t, c = 9.5 - 4.2 * t; // 先ほど柔らかい
       const wave = this.phase - i * 0.78;
       const yaw = Math.sin(wave) * wide * (0.55 + 0.6 * t) + Math.sin(wave * 0.37 + 1) * wide * 0.25;
-      const pitch = Math.sin(wave * 0.61 + 0.7) * high * (0.6 + t) + lift * (1 - 0.35 * t);
+      const pitch = Math.sin(wave * 0.61 + 0.7) * high * (0.6 + t) + lift * this.lift * (1 - 0.35 * t);
       j.yaw += e.y * (0.42 - 0.10 * i);
       j.pitch += e.x * (0.42 - 0.10 * i);
       j.vy += (yaw - j.yaw) * k * dt - j.vy * c * dt + push.x * 0.55;
       j.vp += (pitch - j.pitch) * k * dt - j.vp * c * dt + push.y * 0.55;
       j.yaw = THREE.MathUtils.clamp(j.yaw + j.vy * dt, -LIMIT, LIMIT);
-      j.pitch = THREE.MathUtils.clamp(j.pitch + j.vp * dt, -LIMIT, LIMIT);
+      j.pitch = THREE.MathUtils.clamp(j.pitch + j.vp * dt, -LIMIT, this.bend);
       j.node.quaternion.copy(j.rest).multiply(dq.setFromEuler(e2.set(j.pitch, j.yaw, 0)));
     });
     this.rest();

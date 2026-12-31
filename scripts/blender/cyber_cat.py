@@ -1531,7 +1531,7 @@ def shift(o, by):
     o.data.transform(Matrix.Translation(-by), shape_keys=True)
 
 
-def export_gear(gear, no_hand=()):
+def export_gear(gear, no_hand=(), swivel={}):
     """部品ごとに 1 つの GLB にする。原点は、付けるソケット。部品の一覧が組なら、2 つ目は耳の箱、3 つ目は頭の上に浮く物で、別の節になる。"""
     for name, (parts, at) in gear.items():
         units = []
@@ -1549,10 +1549,12 @@ def export_gear(gear, no_hand=()):
             o["occludesFaceDecal"] = True
         if name in no_hand:
             o["replacesHand"] = True
+        if name in swivel:
+            o["swivel"] = swivel[name]
         export(name, [o] + units)
 
 
-def export_tail(name, links, joints, floor=None):
+def export_tail(name, links, joints, floor=None, way={}):
     """関節を原点にした節を、親子でつなぐ。joints は関節 4 つと先端。floor は、節の中心を床から上に保つ高さ。"""
     chain, base = [], SOCKET["socket_tail"]
     for i, g in enumerate(links):
@@ -1567,6 +1569,8 @@ def export_tail(name, links, joints, floor=None):
         tip = joints[4] - joints[3]
         chain[-1]["tip"] = [tip.x, tip.z, -tip.y]
         chain[-1]["floor"] = floor
+        for key, value in way.items():
+            chain[-1][key] = value
     export(name, chain)
 
 
@@ -1577,8 +1581,8 @@ if GEAR_SET:
     import cyber_gear
     cyber_gear.use(globals())
     made, tail_name, (links, joints), floor = cyber_gear.SETS[GEAR_SET](tree_of(body()[0]))
-    export_gear(made, cyber_gear.REPLACES_HAND)
-    export_tail(tail_name, links, joints, floor)
+    export_gear(made, cyber_gear.REPLACES_HAND, cyber_gear.SWIVEL)
+    export_tail(tail_name, links, joints, floor, cyber_gear.TAIL_WAY.get(tail_name, {}))
     print("EXPORTED")
     sys.stdout.flush()
     os._exit(0)

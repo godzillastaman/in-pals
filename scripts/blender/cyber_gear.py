@@ -441,7 +441,7 @@ def siege_saw():
 
 
 def siege_crusher():
-    made = [card("wrist", [(219, 560), (236, 566), (243, 654), (212, 656), (206, 600)], .200, "dark", bevel=.020), tube_ring("cuff", -.395, -.352, .078, .110, "slate"),
+    made = [card("wrist", [(219, 560), (236, 566), (243, 654), (212, 656), (206, 600)], .200, "dark", bevel=.020), tube_ring("cuff", -.395, -.352, .078, .100, "slate"),
             card("body", [(136, 578), (150, 566), (217, 555), (222, 584), (211, 626), (166, 638), (146, 614), (137, 604)], .172, "shell", bevel=.010, top=.94),
             card("body_low", [(170, 643), (207, 632), (224, 640), (230, 667), (224, 676), (180, 678), (171, 672)], .150, "shell", bevel=.010, top=.94),
             card("core", [(118, 610), (200, 610), (206, 664), (140, 672), (116, 650)], .120, "dark", bevel=.010),
@@ -831,4 +831,6 @@ SETS = {
         "visor_retro_cartridge_01": (retro_visor(), "socket_face_eyes"), "headset_retro_eq_01": (retro_headset(), "socket_head_top"), "backpack_retro_boombox_01": (retro_backpack(trunk), "socket_back"),
         "wrist_retro_turntable_01": (retro_turntable(), "socket_hand_L"), "wrist_retro_blaster_01": (retro_blaster(), "socket_hand_R")}, "tail_retro_jack_01", retro_tail(), .070),
 }
+SWIVEL = {"wrist_siege_crusher_01": [105, 25]}  # 腕を真横から動かしたときに、腕のまわりに回す角度と、外へ傾ける角度(度)。下あごが腹に当たらない向きにする
+TAIL_WAY = {"tail_seraph_stinger_01": {"lift": -1.0, "bend": .02}}  # 上へ巻いた尻尾を、頭の側へ曲げない。意味は tail-motion.js
 REPLACES_HAND = {"wrist_siege_saw_01", "wrist_siege_crusher_01", "wrist_retro_blaster_01"}  # 手の代わりに付く装備

@@ -198,6 +198,7 @@ export async function clipping(v, sets, kinds, clips) {
   const still = () => { // 基本の姿勢。尻尾の揺れも、始めに戻す
     v.play('');
     v.mixer.setTime(0);
+    v.move(0);
     v.tail.joints.forEach((j) => { j.node.quaternion.copy(j.rest); j.yaw = j.pitch = j.vy = j.vp = 0; });
     v.tail.phase = 0;
     v.scene.updateMatrixWorld(true);
@@ -304,8 +305,7 @@ export async function clipping(v, sets, kinds, clips) {
       v.tail.reset();
       all((_, target, kind) => { target[kind] = { top: 0, at: 0 }; });
       for (let k = 0; k < FRAMES; k++) {
-        v.mixer.update(1 / 60);
-        v.tail.update(1 / 60);
+        v.move(1 / 60);
         if (k % EVERY) continue;
         v.scene.updateMatrixWorld(true);
         body.refresh();
